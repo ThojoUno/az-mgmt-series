@@ -1,0 +1,11 @@
+# Local settings: subscription IDs, tenant names and email addresses stay out of this public repo
+*.local.bicepparam
+.env
+*.env
+
+# Compiled output
+accelerators/**/*.json
+!**/bicepconfig.json
+
+.DS_Store
+.vscode/

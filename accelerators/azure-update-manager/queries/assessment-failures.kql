@@ -1,0 +1,6 @@
+arg("").patchassessmentresources
+| where type in~ ("microsoft.compute/virtualmachines/patchassessmentresults", "microsoft.hybridcompute/machines/patchassessmentresults")
+| where properties.status =~ "Failed"
+| where todatetime(properties.lastModifiedDateTime) > ago(1d)
+| extend machineId = tostring(split(tolower(id), "/patchassessmentresults/")[0])
+| distinct machineId

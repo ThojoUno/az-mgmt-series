@@ -1,0 +1,8 @@
+arg("").patchassessmentresources
+| where type in~ ("microsoft.compute/virtualmachines/patchassessmentresults", "microsoft.hybridcompute/machines/patchassessmentresults")
+| where properties.status =~ "Succeeded"
+| extend counts = properties.availablePatchCountByClassification
+| extend pending = toint(coalesce(toint(counts.security), 0)) + iff(properties.osType =~ "Windows", coalesce(toint(counts.critical), 0), 0)
+| where pending > 0
+| extend machineId = tostring(split(tolower(id), "/patchassessmentresults/")[0])
+| distinct machineId
