@@ -4,7 +4,7 @@ Working outline. Episodes 6 to 9 stand alone, so record those first to test dema
 
 | # | Episode | Viewer ends up with |
 |---|---|---|
-| 1 | The finished environment | A reason to watch the rest |
+| 1 | [From empty to governed](../episodes/01-from-empty-to-governed/script.md): follow one new VM | A four-point check for their own VMs |
 | 2 | Accelerator prerequisites and bootstrap | Identities, repo and pipelines |
 | 3 | Management groups and subscription placement | A working hierarchy |
 | 4 | Platform deployment | Logging and connectivity |
