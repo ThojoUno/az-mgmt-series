@@ -3,6 +3,8 @@
 - [script.md](script.md): full script with screen directions
 - [lab/](lab): the demo environment in Bicep
 - [queries/demo.kql](queries/demo.kql): queries used on screen
+- [media/](media): diagrams and thumbnail, as SVG sources and PNG exports
+- [description.md](description.md): video description, ready to paste
 
 ## Run the lab
 
@@ -22,13 +24,23 @@ Use one terminal for all of these steps. The second deployment must send the sam
    az deployment sub create --name ep06 --location eastus --parameters lab/main.bicepparam
    ```
 
-3. Connect the machines to the rules:
+3. Check which rules the Windows agent has downloaded:
+
+   ```bash
+   az vm run-command invoke -g rg-ep06-ama-dcr -n vm-ep06-win --command-id RunPowerShellScript --query "value[0].message" -o tsv --scripts "Get-ChildItem 'C:\WindowsAzure\Resources\AMADataStore.*\mcs\configchunks\*' -ErrorAction SilentlyContinue | Format-Table Name, Length, LastWriteTime"
+   ```
+
+   Expect no files, because nothing links the VM to a rule yet. This result hasn't been confirmed in a deployed lab.
+
+4. Connect the machines to the rules:
 
    ```bash
    ASSOCIATE_RULES=true az deployment sub create --name ep06 --location eastus --parameters lab/main.bicepparam
    ```
 
-4. Create test events:
+5. Wait about five minutes, then run the command from step 3 again. Expect files in the list this time. If there are none, wait and retry before troubleshooting.
+
+6. Create test events:
 
    ```bash
    az vm run-command invoke -g rg-ep06-ama-dcr -n vm-ep06-win --command-id RunPowerShellScript --scripts "eventcreate /L APPLICATION /SO EP06 /T ERROR /ID 100 /D 'EP06 keep me'; eventcreate /L APPLICATION /SO EP06 /T ERROR /ID 999 /D 'EP06 drop me'"
@@ -38,7 +50,9 @@ Use one terminal for all of these steps. The second deployment must send the sam
    az vm run-command invoke -g rg-ep06-ama-dcr -n vm-ep06-linux --command-id RunShellScript --scripts "logger -p user.err 'EP06 hello from Linux'"
    ```
 
-5. Clean up:
+7. Run the queries in [queries/demo.kql](queries/demo.kql) against the `log-ep06` workspace.
+
+8. Clean up:
 
    ```bash
    az group delete --name rg-ep06-ama-dcr
