@@ -9,3 +9,6 @@ accelerators/**/*.json
 
 .DS_Store
 .vscode/
+
+# Private notes and design files: never commit
+private/
