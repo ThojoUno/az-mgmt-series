@@ -112,7 +112,7 @@ Doing this by hand for two VMs is fine. For two hundred it isn't. Next time, pol
 
 - **Title:** Your Azure VM Agent Is Installed. So Where's the Data?
 - **Alternative for search:** Azure Data Collection Rules Explained: AMA, DCR and DCR Associations
-- **Thumbnail:** [thumbnail.png](media/thumbnail.png). "Provisioning succeeded" next to an empty chart, with the text "0 rows"
+- **Thumbnail:** [thumbnail.png](media/thumbnail.png). "Agent installed. No data." above a VM and a DCR with the association missing
 - **Short:** the 999 event being dropped, as "Cut your Log Analytics bill with one line"
 
 ## Check before recording

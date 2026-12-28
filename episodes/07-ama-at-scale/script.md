@@ -29,7 +29,7 @@ Miss any one of them and you get silence.
 
 By hand, that's three steps per VM. For two VMs it's fine. For two hundred, you'll miss some.
 
-> **Screen:** [diagram 2](media/02-policy-fills-slots.png). The same layout. Azure Policy appears above and three arrows fill the slots.
+> **Screen:** [diagram 2](media/02-policy-fills-slots.png). The same layout. Azure Policy appears above, connected to all three slots, and they fill in.
 
 Azure Policy can do all three. The effect is called **deploy if not exists**. It looks at a VM, asks "is the agent there?", and if it isn't, it deploys it.
 
@@ -159,7 +159,7 @@ Next time: the agent is there, the rule is there, policy is green, and there's s
 
 - **Title:** Two Azure VMs, One Policy. Only One Is Monitored.
 - **Alternative for search:** Deploy Azure Monitor Agent at Scale with Azure Policy and Remediation
-- **Thumbnail:** [thumbnail.png](media/thumbnail.png). "Same policy." above two VMs, one lit and one dark
+- **Thumbnail:** [thumbnail.png](media/thumbnail.png). "One policy. One silent VM." above a monitored new VM and a silent old one
 - **Short:** "Compliant doesn't mean reporting", cut from 8:20
 
 ## Check before recording
