@@ -117,7 +117,7 @@ If you have hundreds of VMs, start with one resource group. A task fixes up to 5
 
 Here's the one that catches careful people.
 
-Say a VM already has a user-assigned identity, because an application uses it. Just one. The policy sees that and **leaves the VM alone**, on purpose. Adding a second identity can break apps that rely on there being only one.
+Say a VM already has a user-assigned identity, because an application uses it. Just that one, and no system-assigned identity either. The policy sees that and **leaves the VM alone**, on purpose. Adding a second identity can break apps that rely on there being only one.
 
 That's sensible. But the next policy still installs the agent, and tells it to sign in with *your* identity, which isn't on that VM.
 
@@ -178,7 +178,7 @@ Nothing below has been proven in a real deployment. Change the script if any tur
 
 **The identity trap at 8:20**
 
-- [ ] The agent on a VM with one other user-assigned identity really sends nothing. Microsoft documents that the policy skips the VM. The rest is worked out from the policy definitions. The lab doesn't build this case, so test it on a throwaway VM or soften the wording
+- [ ] The agent on a VM whose only identity is one other user-assigned identity really sends nothing. Leave the system-assigned identity off, because with both the policy adds yours as normal. Microsoft documents that the policy skips the VM. The rest is worked out from the policy definitions. The lab doesn't build this case, so test it on a throwaway VM or soften the wording
 - [ ] All three Resource Graph queries run and return what the comments say
 
 **The rest**
@@ -204,7 +204,7 @@ Checked December 28, 2026.
 | Remediation works with `DoNotEnforce`; minor versions update by themselves | [Assignment structure](https://learn.microsoft.com/en-us/azure/governance/policy/concepts/assignment-structure) |
 | Creating a lock needs Owner, User Access Administrator or similar | [Lock resources](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/lock-resources) |
 | Initiative contents, version 1.3.0, deprecated Dependency Agent setting | [Initiative definition](https://github.com/Azure/azure-policy/blob/master/built-in-policies/policySetDefinitions/Monitoring/AzureMonitor_VM_AMA_new.json) |
-| Delete lock, and the check for exactly one identity | [Identity policy definition](https://github.com/Azure/azure-policy/blob/master/built-in-policies/policyDefinitions/Managed%20Identity/VM_UAI_DINE.json) |
+| Delete lock, and the skip when the VM's only identity is one user-assigned identity | [Identity policy definition](https://github.com/Azure/azure-policy/blob/master/built-in-policies/policyDefinitions/Managed%20Identity/VM_UAI_DINE.json) |
 | Agent and Map retirement on June 30, 2028 | [VM insights Map retirement](https://learn.microsoft.com/en-us/azure/azure-monitor/vm/vminsights-maps-retirement) |
 | What ALZ assigns, and its settings | [Deploy-VM-Monitoring](https://github.com/Azure/Azure-Landing-Zones-Library/blob/main/platform/alz/policy_assignments/Deploy-VM-Monitoring.alz_policy_assignment.json) |
 | The five roles ALZ grants | [Accelerator template](https://github.com/Azure/alz-bicep-accelerator/blob/main/templates/core/governance/mgmt-groups/landingzones/main.bicep) |

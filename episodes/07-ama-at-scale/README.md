@@ -25,7 +25,7 @@ The VMs have their own template so that adding the second one doesn't update the
 - You need Owner on a test subscription, because the lab creates role assignments. The policy identity gets five roles on the **whole subscription**: Reader, Virtual Machine Contributor, Managed Identity Operator, Monitoring Contributor and Log Analytics Contributor. The cleanup steps remove them.
 - **It costs money while it runs:** two small VMs, a NAT gateway, a public IP address and a little log data. Delete it the same day.
 - Allow about two hours. Most of that is waiting for policy.
-- Use Bash, with the Azure CLI signed in to your test tenant. Run everything from this folder, in one terminal.
+- Use Bash, with Azure CLI 2.72 or later signed in to your test tenant. Older versions can't run the cleanup commands. Run everything from this folder, in one terminal.
 
 Check the tenant and subscription first:
 
@@ -113,20 +113,27 @@ done
 
 Remove the subscription roles **before** the resource group. Deleting the identity first leaves role assignments that point at nothing.
 
-1. Remove the roles:
+1. Remove the roles. If this stops with "policy identity not found", don't go on to step 3. Check the subscription and resource group name first:
 
    ```bash
+   SUB_SCOPE="/subscriptions/$(az account show --query id --output tsv)"
    POLICY_ID=$(az identity show --resource-group rg-ep07-ama-policy --name id-ep07-policy --query principalId --output tsv)
-   [ -n "$POLICY_ID" ] && az role assignment delete --assignee-object-id "$POLICY_ID" --scope "/subscriptions/$(az account show --query id --output tsv)"
+   az role assignment delete --assignee-object-id "${POLICY_ID:?policy identity not found}" --scope "$SUB_SCOPE"
    ```
 
-2. Delete everything else, including the policy assignments:
+2. Check that the roles are gone. This should print nothing. If it lists any roles, run step 1 again:
+
+   ```bash
+   az role assignment list --assignee-object-id "${POLICY_ID:?policy identity not found}" --scope "$SUB_SCOPE" --query "[].roleDefinitionName" --output tsv
+   ```
+
+3. Delete everything else, including the policy assignments:
 
    ```bash
    az group delete --name rg-ep07-ama-policy
    ```
 
-3. Check that nothing is left. This should print nothing:
+4. Check that no policy assignments are left. This should print nothing:
 
    ```bash
    az policy assignment list --disable-scope-strict-match --query "[?starts_with(name, 'ep07')].name" --output tsv
