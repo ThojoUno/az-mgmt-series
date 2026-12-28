@@ -26,7 +26,7 @@ A video series that takes one Azure environment from an empty tenant to a govern
 - Set `AZURE_CONFIG_DIR` in the same command as every `az` call, because the default login belongs to a different tenant.
 - Confirm the tenant with `az account show` before any other Azure command.
 - Run validation and a what-if first. Then show the result and ask before deploying, registering providers or deleting anything. Approval for one deployment doesn't cover the next.
-- Leave the existing VMs listed in `private/handoff.md` alone.
+- Existing VMs that `private/handoff.md` lists as test machines can be used in any test. Ask before touching any other existing VM.
 
 ## Episodes
 
