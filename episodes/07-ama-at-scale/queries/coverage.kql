@@ -1,0 +1,41 @@
+// Run these in Azure Resource Graph Explorer, not in the Log Analytics workspace.
+
+// 1. Which VMs have the identity, the agent and at least one rule?
+resources
+| where type =~ 'microsoft.compute/virtualmachines' and resourceGroup =~ 'rg-ep07-ama-policy'
+| project vmId = tolower(id), VM = name, HasIdentity = tolower(tostring(identity.userAssignedIdentities)) contains '/id-ep07-agent"'
+| join kind=leftouter (
+    resources
+    | where type =~ 'microsoft.compute/virtualmachines/extensions'
+    | where tostring(properties.type) in~ ('AzureMonitorWindowsAgent', 'AzureMonitorLinuxAgent')
+    | project vmId = tolower(substring(id, 0, indexof(tolower(id), '/extensions/'))), Agent = tostring(properties.provisioningState)
+  ) on vmId
+| join kind=leftouter (
+    insightsresources
+    | where type =~ 'microsoft.insights/datacollectionruleassociations'
+    | extend vmId = tolower(substring(id, 0, indexof(tolower(id), '/providers/microsoft.insights/')))
+    | summarize Rules = count() by vmId
+  ) on vmId
+| project VM, HasIdentity, Agent, Rules
+
+// 2. Which agents are told to sign in with an identity their VM doesn't have?
+// Policy can call these VMs compliant. Looks at every subscription you can read.
+resources
+| where type =~ 'microsoft.compute/virtualmachines/extensions'
+| where tostring(properties.type) in~ ('AzureMonitorWindowsAgent', 'AzureMonitorLinuxAgent')
+| extend signIn = properties.settings.authentication.managedIdentity
+| where tostring(signIn['identifier-name']) =~ 'mi_res_id'
+| project vmId = tolower(substring(id, 0, indexof(tolower(id), '/extensions/'))), Expected = tolower(tostring(signIn['identifier-value']))
+| join kind=inner (
+    resources
+    | where type =~ 'microsoft.compute/virtualmachines'
+    | project vmId = tolower(id), VM = name, resourceGroup, Actual = tolower(tostring(identity.userAssignedIdentities))
+  ) on vmId
+| where not(Actual contains Expected)
+| project VM, resourceGroup, Expected, Actual
+
+// 3. Which VMs still have the Dependency Agent, which retires June 30, 2028?
+resources
+| where type in~ ('microsoft.compute/virtualmachines/extensions', 'microsoft.hybridcompute/machines/extensions')
+| where tostring(properties.publisher) =~ 'Microsoft.Azure.Monitoring.DependencyAgent'
+| project Machine = tostring(split(id, '/')[8]), resourceGroup, subscriptionId

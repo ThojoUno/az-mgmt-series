@@ -1,0 +1,20 @@
+// Run these in the log-ep07 workspace.
+
+// 1. Which machines are reporting, and when did each one start?
+Heartbeat
+| where Category == "Azure Monitor Agent"
+| summarize FirstHeartbeat = min(TimeGenerated), LastHeartbeat = max(TimeGenerated) by Computer, OSType
+
+// 2. Did the performance rule arrive on both machines?
+Perf
+| summarize Samples = count(), Latest = max(TimeGenerated) by Computer
+
+// 3. Did the Windows event rule arrive?
+Event
+| where Source == "EP07"
+| project TimeGenerated, Computer, EventLog, EventID, RenderedDescription
+
+// 4. Did the Linux syslog rule arrive?
+Syslog
+| where SyslogMessage has "EP07"
+| project TimeGenerated, Computer, Facility, SeverityLevel, SyslogMessage
