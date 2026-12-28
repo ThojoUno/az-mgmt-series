@@ -16,7 +16,7 @@ Azure monitoring for VMs has three parts, and people usually only set up one or 
 
 ## 0:40 The three parts
 
-> **Screen:** diagram. VM with agent on the left, rule in the middle, workspace on the right. The line from VM to rule is missing.
+> **Screen:** [diagram 1](media/01-missing-association.png). VM with agent on the left, rule in the middle, workspace on the right. The line from VM to rule is missing.
 
 **The agent** runs on the machine. It's the worker. It has no opinions about what to collect.
 
@@ -26,7 +26,7 @@ Azure monitoring for VMs has three parts, and people usually only set up one or 
 
 One thing to clear up: your data does not flow *through* the rule. The agent downloads the rule, then sends data straight to the destination. The rule is configuration, not a pipe.
 
-> **Screen:** the diagram again, with the data arrow going from VM to workspace and a dotted arrow from rule to VM.
+> **Screen:** [diagram 2](media/02-connected.png). The same layout, with the data arrow going from VM to workspace and a dashed arrow from rule to VM.
 
 ## 2:00 Inside a rule
 
@@ -46,7 +46,7 @@ One rule to remember: **the DCR has to be in the same region as its workspace.**
 
 ## 3:30 Many to many
 
-> **Screen:** diagram. Two VMs, three rules, four lines.
+> **Screen:** [diagram 3](media/03-many-to-many.png). Two VMs, three rules, four lines.
 
 We have two machines and three rules. Performance goes to both. Windows events go to the Windows box. Syslog goes to the Linux box.
 
@@ -64,7 +64,7 @@ Everything is here: two VMs, two agents, three rules. Look at the extension: pro
 
 And here's the problem. The rule has no machines.
 
-> **Screen:** run command on the Windows VM, listing `C:\WindowsAzure\Resources\AMADataStore.*\mcs\configchunks`.
+> **Screen:** run command on the Windows VM, listing `C:\WindowsAzure\Resources\AMADataStore.*\mcs\configchunks`. The command is step 3 of the [lab guide](README.md#run-the-lab).
 
 You can see it from the machine's side too. This is where the agent keeps the rules it downloads. If this folder is empty or missing, the agent has no instructions. Remember this folder. It's the fastest check there is.
 
@@ -112,7 +112,7 @@ Doing this by hand for two VMs is fine. For two hundred it isn't. Next time, pol
 
 - **Title:** Your Azure VM Agent Is Installed. So Where's the Data?
 - **Alternative for search:** Azure Data Collection Rules Explained: AMA, DCR and DCR Associations
-- **Thumbnail:** "Provisioning succeeded" next to an empty chart, with the text "0 rows"
+- **Thumbnail:** [thumbnail.png](media/thumbnail.png). "Provisioning succeeded" next to an empty chart, with the text "0 rows"
 - **Short:** the 999 event being dropped, as "Cut your Log Analytics bill with one line"
 
 ## Check before recording
@@ -128,7 +128,7 @@ These need the deployed lab. Change the script if any turn out differently.
 
 ## Sources
 
-Checked December 22, 2026. The Dependency Agent setting was rechecked on December 28, 2026.
+Checked December 22, 2026. The Dependency Agent setting, the `configchunks` folder and the DCR overview were rechecked on December 28, 2026.
 
 | Claim | Source |
 |---|---|

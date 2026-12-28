@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-label="The agent downloads its rule through the association, then sends data from the VM to the workspace. The data does not pass through the rule.">
+<rect width="1920" height="1080" fill="#0E1A2B"/>
+<rect x="80" y="240" width="400" height="560" rx="16" fill="#17283F" stroke="#5B7595" stroke-width="4" />
+<text x="280" y="310" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="40" font-weight="600" fill="#FFFFFF" text-anchor="middle">Virtual machine</text>
+<rect x="120" y="400" width="320" height="240" rx="16" fill="#0E1A2B" stroke="#5B7595" stroke-width="4" />
+<text x="280" y="510" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="44" font-weight="600" fill="#FFFFFF" text-anchor="middle">Agent</text>
+<text x="280" y="565" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="32" font-weight="400" fill="#B4C5D9" text-anchor="middle">the worker</text>
+<rect x="800" y="240" width="440" height="260" rx="16" fill="#17283F" stroke="#5B7595" stroke-width="4" />
+<text x="1020" y="350" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="44" font-weight="600" fill="#FFFFFF" text-anchor="middle">Rule (DCR)</text>
+<text x="1020" y="410" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="32" font-weight="400" fill="#B4C5D9" text-anchor="middle">the instructions</text>
+<rect x="1440" y="240" width="400" height="560" rx="16" fill="#17283F" stroke="#5B7595" stroke-width="4" />
+<text x="1640" y="310" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="40" font-weight="600" fill="#FFFFFF" text-anchor="middle">Workspace</text>
+<text x="1640" y="540" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="48" font-weight="700" fill="#4FD8C4" text-anchor="middle">Data arrives</text>
+<line x1="786" y1="350" x2="526" y2="350" stroke="#4FD8C4" stroke-width="6" stroke-dasharray="14 12"/>
+<polygon points="496,350 522,334 522,366" fill="#4FD8C4"/>
+<text x="640" y="300" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="38" font-weight="600" fill="#4FD8C4" text-anchor="middle">association</text>
+<line x1="496" y1="680" x2="1402" y2="680" stroke="#4FD8C4" stroke-width="12" />
+<polygon points="1426,680 1400,664 1400,696" fill="#4FD8C4"/>
+<text x="960" y="650" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="36" font-weight="600" fill="#4FD8C4" text-anchor="middle">data</text>
+<text x="960" y="940" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="46" font-weight="600" fill="#FFFFFF" text-anchor="middle">The agent downloads the rule, then sends the data to the workspace.</text>
+</svg>
