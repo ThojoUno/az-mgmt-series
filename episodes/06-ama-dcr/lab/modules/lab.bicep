@@ -1,6 +1,8 @@
 param location string
 param associateRules bool
 param vmSize string
+
+@secure()
 param adminUsername string
 
 @secure()
