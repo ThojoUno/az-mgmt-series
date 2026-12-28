@@ -1,0 +1,24 @@
+// Run these in the log-ep08 workspace.
+
+// 1. Which VMs should be reporting, and which are silent?
+// arg("") reads the list of VMs from Azure Resource Graph. The editor may underline it, but it still runs.
+arg("").Resources
+| where type =~ 'microsoft.compute/virtualmachines' and resourceGroup =~ 'rg-ep08-silent-vm'
+| project VM = name, vmId = tolower(id)
+| join kind=leftouter hint.remote=right (
+    Heartbeat
+    | where TimeGenerated > ago(1h)
+    | summarize LastHeartbeat = max(TimeGenerated) by vmId = tolower(_ResourceId)
+  ) on vmId
+| project VM, Status = iff(isnull(LastHeartbeat), 'Silent', 'Heartbeat'), LastHeartbeat
+| order by VM asc
+
+// 2. Did the application's message arrive?
+Syslog
+| where SyslogMessage has "EP08"
+| summarize Messages = count(), Latest = max(TimeGenerated) by Computer
+
+// 3. For a VM that has a heartbeat: what is it actually sending?
+union withsource=TableName Heartbeat, Syslog
+| where TimeGenerated > ago(1h) and Computer == "vm-ep08-4"
+| summarize Rows = count(), Latest = max(TimeGenerated) by TableName, Facility
