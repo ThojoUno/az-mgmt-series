@@ -3,7 +3,7 @@
 - [script.md](script.md): full script with screen directions
 - [lab/](lab): the demo environment in Bicep
 - [queries/demo.kql](queries/demo.kql): queries used on screen
-- [media/](media): diagrams and thumbnail, as SVG sources and PNG exports
+- [media/](media): diagrams as SVG sources and PNG exports, and the thumbnail
 - [description.md](description.md): video description, ready to paste
 
 ## Run the lab
