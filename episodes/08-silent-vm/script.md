@@ -19,7 +19,7 @@ Each one is broken in a different way. Reinstalling the agent fixes none of them
 
 ## 0:40 The method
 
-> **Screen:** diagram to draw. Agent, identity, rule, network, workspace, in a row. A number on each link.
+> **Screen:** [diagram 1](media/01-five-checks.png). The heartbeat question on top, and five numbered checks in a row: agent, identity, rule, network, data.
 
 For data to arrive, this whole chain has to work. The agent runs. It signs in with an identity. It finds its rule. It gets through the network. And the rule has to ask for the data you want.
 
@@ -127,7 +127,7 @@ That last part matters. Don't stop at the heartbeat. **A heartbeat proves the ag
 
 ## 10:00 Wrap
 
-> **Screen:** the chain diagram, with one line under each link.
+> **Screen:** [diagram 2](media/02-five-questions.png). The same five checks, with the question to ask under each one.
 
 Is there a heartbeat? If not: agent, identity, rule, network, in that order. If there is, look at what the rule collects.
 

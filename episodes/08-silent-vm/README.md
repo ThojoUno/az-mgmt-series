@@ -4,7 +4,8 @@
 - [lab/](lab): four VMs, each with a different fault, in Bicep
 - [lab/check-vm.sh](lab/check-vm.sh): finds the first broken link for one VM. It works on your own Linux VMs too
 - [queries/demo.kql](queries/demo.kql): queries used on screen
-- [media/](media): thumbnail
+- [media/](media): diagrams as SVG sources and PNG exports, and the thumbnail
+- [description.md](description.md): video description, ready to paste
 
 **Status:** the templates compile, and the scripts pass a dry run against stand-ins for the Azure CLI and the VM. Nothing here has been validated against Azure or deployed yet.
 
