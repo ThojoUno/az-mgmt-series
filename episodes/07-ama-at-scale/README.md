@@ -4,6 +4,8 @@
 - [lab/](lab): the demo environment in Bicep, and the remediation script
 - [queries/demo.kql](queries/demo.kql): Log Analytics queries used on screen
 - [queries/coverage.kql](queries/coverage.kql): Resource Graph queries that find gaps
+- [media/](media): diagrams and thumbnail, as SVG sources and PNG exports
+- [description.md](description.md): video description, ready to paste
 
 **Status:** the templates compile and the remediation script passes a dry run against a stand-in for the Azure CLI. Nothing here has been validated against Azure or deployed yet.
 

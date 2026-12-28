@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-label="A virtual machine with three empty slots: identity, agent and rule.">
+<rect width="1920" height="1080" fill="#0E1A2B"/>
+<rect x="180" y="400" width="1560" height="400" rx="16" fill="#17283F" stroke="#5B7595" stroke-width="4" />
+<text x="960" y="475" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="42" font-weight="600" fill="#FFFFFF" text-anchor="middle">Virtual machine</text>
+<rect x="260" y="530" width="440" height="200" rx="16" fill="#0E1A2B" stroke="#5B7595" stroke-width="4" stroke-dasharray="12 12"/>
+<text x="480.0" y="632.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="40" font-weight="600" fill="#B4C5D9" text-anchor="middle">Identity</text>
+<text x="480.0" y="678.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="30" font-weight="600" fill="#FF8A5C" text-anchor="middle">missing</text>
+<rect x="740" y="530" width="440" height="200" rx="16" fill="#0E1A2B" stroke="#5B7595" stroke-width="4" stroke-dasharray="12 12"/>
+<text x="960.0" y="632.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="40" font-weight="600" fill="#B4C5D9" text-anchor="middle">Agent</text>
+<text x="960.0" y="678.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="30" font-weight="600" fill="#FF8A5C" text-anchor="middle">missing</text>
+<rect x="1220" y="530" width="440" height="200" rx="16" fill="#0E1A2B" stroke="#5B7595" stroke-width="4" stroke-dasharray="12 12"/>
+<text x="1440.0" y="632.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="40" font-weight="600" fill="#B4C5D9" text-anchor="middle">Rule</text>
+<text x="1440.0" y="678.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="30" font-weight="600" fill="#FF8A5C" text-anchor="middle">missing</text>
+<text x="960" y="940" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="46" font-weight="600" fill="#FFFFFF" text-anchor="middle">Miss any one of these and you get silence.</text>
+</svg>

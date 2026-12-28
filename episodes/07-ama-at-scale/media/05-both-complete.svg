@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-label="The new VM and the existing VM both have an identity, an agent and a rule.">
+<rect width="1920" height="1080" fill="#0E1A2B"/>
+<rect x="140" y="170" width="1640" height="280" rx="16" fill="#17283F" stroke="#5B7595" stroke-width="4" />
+<text x="200" y="300" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="46" font-weight="700" fill="#FFFFFF" text-anchor="start">New VM</text>
+<text x="200" y="355" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="32" font-weight="400" fill="#B4C5D9" text-anchor="start">policy handled it</text>
+<rect x="680" y="240" width="320" height="140" rx="16" fill="#0E1A2B" stroke="#4FD8C4" stroke-width="4" />
+<polyline points="716,311 734,329 764,291" fill="none" stroke="#4FD8C4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="865" y="324" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="40" font-weight="600" fill="#FFFFFF" text-anchor="middle">Identity</text>
+<rect x="1040" y="240" width="320" height="140" rx="16" fill="#0E1A2B" stroke="#4FD8C4" stroke-width="4" />
+<polyline points="1076,311 1094,329 1124,291" fill="none" stroke="#4FD8C4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1225" y="324" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="40" font-weight="600" fill="#FFFFFF" text-anchor="middle">Agent</text>
+<rect x="1400" y="240" width="320" height="140" rx="16" fill="#0E1A2B" stroke="#4FD8C4" stroke-width="4" />
+<polyline points="1436,311 1454,329 1484,291" fill="none" stroke="#4FD8C4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1585" y="324" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="40" font-weight="600" fill="#FFFFFF" text-anchor="middle">Rule</text>
+<rect x="140" y="510" width="1640" height="280" rx="16" fill="#17283F" stroke="#5B7595" stroke-width="4" />
+<text x="200" y="640" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="46" font-weight="700" fill="#FFFFFF" text-anchor="start">Existing VM</text>
+<text x="200" y="695" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="32" font-weight="400" fill="#B4C5D9" text-anchor="start">remediated, identity first</text>
+<rect x="680" y="580" width="320" height="140" rx="16" fill="#0E1A2B" stroke="#4FD8C4" stroke-width="4" />
+<polyline points="716,651 734,669 764,631" fill="none" stroke="#4FD8C4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="865" y="664" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="40" font-weight="600" fill="#FFFFFF" text-anchor="middle">Identity</text>
+<rect x="1040" y="580" width="320" height="140" rx="16" fill="#0E1A2B" stroke="#4FD8C4" stroke-width="4" />
+<polyline points="1076,651 1094,669 1124,631" fill="none" stroke="#4FD8C4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1225" y="664" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="40" font-weight="600" fill="#FFFFFF" text-anchor="middle">Agent</text>
+<rect x="1400" y="580" width="320" height="140" rx="16" fill="#0E1A2B" stroke="#4FD8C4" stroke-width="4" />
+<polyline points="1436,651 1454,669 1484,631" fill="none" stroke="#4FD8C4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1585" y="664" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="40" font-weight="600" fill="#FFFFFF" text-anchor="middle">Rule</text>
+<text x="960" y="940" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="46" font-weight="600" fill="#FFFFFF" text-anchor="middle">Then check for data, not just for green.</text>
+</svg>

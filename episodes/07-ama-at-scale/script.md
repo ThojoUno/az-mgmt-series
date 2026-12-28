@@ -19,7 +19,7 @@ So let's do this properly: make new VMs onboard themselves, then go back for the
 
 ## 0:40 What we're automating
 
-> **Screen:** diagram. A VM in the middle. Three empty slots around it: identity, agent, rule.
+> **Screen:** [diagram 1](media/01-three-empty-slots.png). A VM with three empty slots: identity, agent, rule.
 
 A monitored VM needs three things.
 
@@ -29,13 +29,13 @@ Miss any one of them and you get silence.
 
 By hand, that's three steps per VM. For two VMs it's fine. For two hundred, you'll miss some.
 
-> **Screen:** the same diagram. A policy icon appears above and three arrows fill the slots.
+> **Screen:** [diagram 2](media/02-policy-fills-slots.png). The same layout. Azure Policy appears above and three arrows fill the slots.
 
 Azure Policy can do all three. The effect is called **deploy if not exists**. It looks at a VM, asks "is the agent there?", and if it isn't, it deploys it.
 
 ## 1:40 Two identities, two jobs
 
-> **Screen:** diagram. Left: `id-ep07-policy` next to the policy. Right: `id-ep07-agent` on two VMs.
+> **Screen:** [diagram 3](media/03-two-identities.png). Left: `id-ep07-policy` under the policy. Right: `id-ep07-agent` on two VMs.
 
 This is the part that confuses people, because there are two identities and they do completely different jobs.
 
@@ -113,7 +113,7 @@ If you have hundreds of VMs, start with one resource group. A task fixes up to 5
 
 ## 8:20 Compliant doesn't mean reporting
 
-> **Screen:** diagram. A VM with one identity, "app-identity". The agent is holding a card that says "id-ep07-agent".
+> **Screen:** [diagram 4](media/04-identity-trap.png). A VM with one identity, `app-identity`. Its agent wants `id-ep07-agent`. 🔶
 
 Here's the one that catches careful people.
 
@@ -145,7 +145,7 @@ What it won't do is clean up. VMs that got the Dependency Agent earlier still ha
 
 ## 10:30 Wrap
 
-> **Screen:** the diagram from the start, all three slots filled on both VMs.
+> **Screen:** [diagram 5](media/05-both-complete.png). Both VMs, with all three slots filled.
 
 New VMs: policy handles them. Existing VMs: remediate, identity first. And check for data, not just for green.
 
@@ -159,7 +159,7 @@ Next time: the agent is there, the rule is there, policy is green, and there's s
 
 - **Title:** Two Azure VMs, One Policy. Only One Is Monitored.
 - **Alternative for search:** Deploy Azure Monitor Agent at Scale with Azure Policy and Remediation
-- **Thumbnail:** the Data cloud episode 7 image, with two VMs, one lit and one dark
+- **Thumbnail:** [thumbnail.png](media/thumbnail.png). "Same policy." above two VMs, one lit and one dark
 - **Short:** "Compliant doesn't mean reporting", cut from 8:20
 
 ## Check before recording
@@ -178,7 +178,7 @@ Nothing below has been proven in a real deployment. Change the script if any tur
 
 **The identity trap at 8:20**
 
-- [ ] The agent on a VM whose only identity is one other user-assigned identity really sends nothing. Leave the system-assigned identity off, because with both the policy adds yours as normal. Microsoft documents that the policy skips the VM. The rest is worked out from the policy definitions. The lab doesn't build this case, so test it on a throwaway VM or soften the wording
+- [ ] The agent on a VM whose only identity is one other user-assigned identity really sends nothing. Leave the system-assigned identity off, because with both the policy adds yours as normal. Microsoft documents that the policy skips the VM. The rest is worked out from the policy definitions. The lab doesn't build this case, so test it on a throwaway VM or soften the wording. Diagram 4 says "Data: none", so change it too if this turns out differently
 - [ ] All three Resource Graph queries run and return what the comments say
 
 **The rest**

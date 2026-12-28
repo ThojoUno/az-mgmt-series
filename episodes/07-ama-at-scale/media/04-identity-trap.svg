@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-label="The VM has only app-identity, but its agent is told to sign in with id-ep07-agent. Policy says compliant and no data arrives.">
+<rect width="1920" height="1080" fill="#0E1A2B"/>
+<rect x="240" y="190" width="1440" height="600" rx="16" fill="#17283F" stroke="#5B7595" stroke-width="4" />
+<text x="960" y="270" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="42" font-weight="600" fill="#FFFFFF" text-anchor="middle">Virtual machine</text>
+<text x="560" y="370" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="36" font-weight="400" fill="#B4C5D9" text-anchor="middle">The identity it has</text>
+<rect x="340" y="410" width="440" height="130" rx="16" fill="#0E1A2B" stroke="#4FD8C4" stroke-width="4" />
+<text x="560" y="490" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="42" font-weight="600" fill="#4FD8C4" text-anchor="middle">app-identity</text>
+<text x="1360" y="370" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="36" font-weight="400" fill="#B4C5D9" text-anchor="middle">The identity the agent wants</text>
+<rect x="1140" y="410" width="440" height="130" rx="16" fill="#0E1A2B" stroke="#FF8A5C" stroke-width="4" stroke-dasharray="12 12"/>
+<text x="1360" y="490" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="42" font-weight="600" fill="#FF8A5C" text-anchor="middle">id-ep07-agent</text>
+<text x="960" y="502" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="100" font-weight="700" fill="#FF8A5C" text-anchor="middle">≠</text>
+<rect x="1140" y="620" width="440" height="110" rx="16" fill="#17283F" stroke="#5B7595" stroke-width="4" />
+<text x="1360" y="689" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="42" font-weight="600" fill="#FFFFFF" text-anchor="middle">Agent</text>
+<line x1="1360" y1="618" x2="1360" y2="572" stroke="#FF8A5C" stroke-width="6" />
+<polygon points="1360,544 1344,572 1376,572" fill="#FF8A5C"/>
+<text x="560" y="665" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="42" font-weight="600" fill="#4FD8C4" text-anchor="middle">Policy: compliant</text>
+<text x="560" y="720" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="42" font-weight="600" fill="#FF8A5C" text-anchor="middle">Data: none</text>
+<text x="960" y="940" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="46" font-weight="600" fill="#FFFFFF" text-anchor="middle">Compliant does not mean reporting.</text>
+</svg>

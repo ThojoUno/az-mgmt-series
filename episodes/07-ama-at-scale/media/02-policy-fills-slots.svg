@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-label="Azure Policy adds the identity, the agent and the rule to the virtual machine.">
+<rect width="1920" height="1080" fill="#0E1A2B"/>
+<rect x="660" y="90" width="600" height="130" rx="16" fill="#17283F" stroke="#4FD8C4" stroke-width="4" />
+<text x="960" y="150" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="44" font-weight="600" fill="#FFFFFF" text-anchor="middle">Azure Policy</text>
+<text x="960" y="195" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="32" font-weight="400" fill="#B4C5D9" text-anchor="middle">deploy if not exists</text>
+<rect x="180" y="400" width="1560" height="400" rx="16" fill="#17283F" stroke="#5B7595" stroke-width="4" />
+<text x="960" y="475" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="42" font-weight="600" fill="#FFFFFF" text-anchor="middle">Virtual machine</text>
+<rect x="260" y="530" width="440" height="200" rx="16" fill="#0E1A2B" stroke="#4FD8C4" stroke-width="4" />
+<text x="480.0" y="632.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="40" font-weight="600" fill="#FFFFFF" text-anchor="middle">Identity</text>
+<text x="480.0" y="678.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="30" font-weight="400" fill="#B4C5D9" text-anchor="middle">signs in</text>
+<rect x="740" y="530" width="440" height="200" rx="16" fill="#0E1A2B" stroke="#4FD8C4" stroke-width="4" />
+<text x="960.0" y="632.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="40" font-weight="600" fill="#FFFFFF" text-anchor="middle">Agent</text>
+<text x="960.0" y="678.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="30" font-weight="400" fill="#B4C5D9" text-anchor="middle">collects</text>
+<rect x="1220" y="530" width="440" height="200" rx="16" fill="#0E1A2B" stroke="#4FD8C4" stroke-width="4" />
+<text x="1440.0" y="632.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="40" font-weight="600" fill="#FFFFFF" text-anchor="middle">Rule</text>
+<text x="1440.0" y="678.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="30" font-weight="400" fill="#B4C5D9" text-anchor="middle">says what to collect</text>
+<line x1="960" y1="222" x2="960" y2="300" stroke="#4FD8C4" stroke-width="6" />
+<line x1="480" y1="300" x2="1440" y2="300" stroke="#4FD8C4" stroke-width="6" />
+<line x1="480" y1="300" x2="480" y2="366" stroke="#4FD8C4" stroke-width="6" />
+<polygon points="480,394 464,366 496,366" fill="#4FD8C4"/>
+<line x1="960" y1="300" x2="960" y2="366" stroke="#4FD8C4" stroke-width="6" />
+<polygon points="960,394 944,366 976,366" fill="#4FD8C4"/>
+<line x1="1440" y1="300" x2="1440" y2="366" stroke="#4FD8C4" stroke-width="6" />
+<polygon points="1440,394 1424,366 1456,366" fill="#4FD8C4"/>
+<text x="960" y="940" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="46" font-weight="600" fill="#FFFFFF" text-anchor="middle">Policy checks for each one, and deploys what is missing.</text>
+</svg>
