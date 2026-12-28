@@ -98,7 +98,7 @@ If you deployed the Azure landing zone accelerator, it already creates rules and
 
 **There are no Windows event logs, and no syslog.** If you assumed the landing zone was collecting your event logs, go and check.
 
-And one more. That assignment sets `enableProcessesAndDependencies` to true, which uses the Dependency Agent. Microsoft is retiring that agent and the VM insights Map on June 30, 2028, and says not to install it on new systems. We'll deal with that in the next episode.
+And one more. That assignment sets `enableProcessesAndDependencies` to true. That setting used to install the Dependency Agent. In the current version of the initiative it does nothing, because Microsoft is retiring that agent and the VM insights Map on June 30, 2028. VMs that got the agent earlier can still have it, and we'll look for those in the next episode.
 
 ## 9:45 Wrap
 
@@ -128,7 +128,7 @@ These need the deployed lab. Change the script if any turn out differently.
 
 ## Sources
 
-Checked December 22, 2026.
+Checked December 22, 2026. The Dependency Agent setting was rechecked on December 28, 2026.
 
 | Claim | Source |
 |---|---|
@@ -140,4 +140,5 @@ Checked December 22, 2026.
 | Endpoints and HTTPS inspection | [AMA network configuration](https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-network-configuration) |
 | `configchunks` folder | [Troubleshoot AMA on Windows](https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-troubleshoot-windows-vm) |
 | Dependency Agent and Map retirement | [VM insights Map retirement](https://learn.microsoft.com/en-us/azure/azure-monitor/vm/vminsights-maps-retirement) |
+| `enableProcessesAndDependencies` is deprecated and unused in version 1.3.0; the ALZ assignment follows `1.*.*` | [Initiative definition](https://github.com/Azure/azure-policy/blob/master/built-in-policies/policySetDefinitions/Monitoring/AzureMonitor_VM_AMA_new.json) |
 | What ALZ collects | AVM module `avm/ptn/alz/ama:0.2.0` and [Deploy-VM-Monitoring](https://github.com/Azure/Azure-Landing-Zones-Library/blob/main/platform/alz/policy_assignments/Deploy-VM-Monitoring.alz_policy_assignment.json) |

@@ -12,7 +12,9 @@ param resourceGroupName string = 'rg-ep06-ama-dcr'
 param associateRules bool = false
 
 param vmSize string = 'Standard_B2as_v2'
-param adminUsername string = 'labadmin'
+
+@secure()
+param adminUsername string
 
 @secure()
 param adminPassword string
