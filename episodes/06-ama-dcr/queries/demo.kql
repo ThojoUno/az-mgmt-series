@@ -1,0 +1,20 @@
+// 1. Which machines is the agent reporting from?
+Heartbeat
+| where Category == "Azure Monitor Agent"
+| summarize LastHeartbeat = max(TimeGenerated) by Computer, OSType, Version
+
+// 2. Did the test events arrive? Expect ID 100 and no ID 999.
+Event
+| where Source == "EP06"
+| project TimeGenerated, Computer, EventLog, EventID, EventLevelName, RenderedDescription
+
+// 3. Did the Linux test message arrive?
+Syslog
+| where SyslogMessage has "EP06"
+| project TimeGenerated, Computer, Facility, SeverityLevel, SyslogMessage
+
+// 4. What is each table costing us?
+Usage
+| where TimeGenerated > ago(1d) and IsBillable
+| summarize MB = round(sum(Quantity), 2) by DataType
+| order by MB desc
