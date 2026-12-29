@@ -30,7 +30,7 @@ A video series that takes one Azure environment from an empty tenant to a govern
 
 ## Episodes
 
-- Each episode stands alone, solves a specific problem, and includes a script and a lab guide.
+- Each episode builds on the ALZ platform from episodes 2 to 5, solves one specific problem, and includes a script and a lab guide.
 - Use the folder layout `episodes/NN-short-name/`, with `README.md` (lab guide), `script.md` and `lab/`.
 - Check technical claims against Microsoft Learn, and list the sources and the date checked in the script.
 - Mark anything not yet proven in a real deployment. Don't present an expected result as a tested one.

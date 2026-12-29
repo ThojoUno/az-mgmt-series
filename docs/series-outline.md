@@ -1,24 +1,69 @@
 # Empty Tenant to Managed Landing Zone
 
-Working outline. Episodes 6 to 9 stand alone, so record those first to test demand.
+Working outline. The Azure Landing Zones (ALZ) accelerator is the foundation, and every later episode adds one layer to it. Azure Monitor Baseline Alerts (AMBA) is the top layer.
 
-| # | Episode | Viewer ends up with |
-|---|---|---|
-| 1 | The finished environment | A reason to watch the rest |
-| 2 | Accelerator prerequisites and bootstrap | Identities, repo and pipelines |
-| 3 | Management groups and subscription placement | A working hierarchy |
-| 4 | Platform deployment | Logging and connectivity |
-| 5 | Policy governance: inheritance, effects, exemptions | Guardrails they understand |
-| 6 | AMA, DCRs and DCR associations | A clear picture of how data flows |
-| 7 | AMA at scale with policy, identity and remediation | VMs that onboard automatically |
-| 8 | Why is my VM not reporting? | A troubleshooting method |
-| 9 | **Patch every VM with policy** | Patch rings and failure alerts |
-| 10 | Deploying Azure Monitor Baseline Alerts | Baseline alerts across the estate |
-| 11 | Tuning AMBA: thresholds, routing, noise | Alerts people act on |
-| 12 | Onboarding a new workload subscription | Proof that it works together |
-| 13 | Day 2: upgrades, drift and cost | A platform they can maintain |
+| # | Episode | Layer | Viewer ends up with |
+|---|---|---|---|
+| 1 | The finished environment | All | A reason to watch the rest |
+| 2 | Accelerator prerequisites and bootstrap | Foundation | Identities, repo and pipelines |
+| 3 | Management groups and subscription placement | Foundation | A working hierarchy |
+| 4 | Platform deployment | Foundation | A shared workspace, an agent identity and ALZ's three data collection rules (DCRs) |
+| 5 | Policy governance: inheritance, effects, exemptions | Foundation | Guardrails they understand |
+| 6 | What ALZ monitors, and what it misses | Monitoring | ALZ's DCRs explained, plus a rule for event logs and syslog |
+| 7 | Monitoring at scale with policy, identity and remediation | Monitoring | Old and new VMs that onboard through policy |
+| 8 | Why is my VM not reporting? | Monitoring | A troubleshooting method |
+| 9 | **Patch every VM with policy** | Patching | Patch rings and failure alerts |
+| 10 | Deploying Azure Monitor Baseline Alerts | Alerts | Baseline alerts across the estate |
+| 11 | Tuning AMBA: thresholds, routing, noise | Alerts | Alerts people act on |
+| 12 | Onboarding a new workload | All | Proof that it works together |
+| 13 | Day 2: upgrades, drift and cost | All | A platform they can maintain |
 
 **Later:** aumAccelerator v2 code walkthrough, and Enterprise Policy as Code.
+
+## Order
+
+- **Build and record 2 to 11 in order.** Each lab starts from the environment the previous episode left behind.
+- **Record episode 1 after episode 11, and publish it first.** It shows the finished environment.
+- **Each episode still solves one problem.** Open with that problem, then recap the platform in a sentence or two for viewers who arrive from search.
+
+## What each layer adds
+
+| Layer | Comes with ALZ | Added in this series |
+|---|---|---|
+| Monitoring | Workspace, agent identity, DCRs for VM insights, change tracking and Defender for SQL, and the policy that installs the agent and connects VMs | A DCR for Windows events and syslog, and the policy that connects it |
+| Patching | A check for missing updates (`Enable-AUM-CheckUpdates`) | Patch rings, schedules and failure alerts |
+| Alerts | Nothing | AMBA. Its VM heartbeat alert needs the agent data from episodes 6 to 8 |
+
+## One subscription
+
+The demo uses one subscription. The accelerator recommends four for the platform, and two is the minimum it documents, for small businesses only. Say this on screen in episodes 2 and 3, and show the four-subscription layout as a diagram.
+
+- Deploy the full management group tree. The platform groups exist but hold no subscription.
+- Place the subscription under Landing zones > Online, so its VMs inherit the landing zone policies. Corp also denies public endpoints and expects private DNS.
+- Deploy the shared workspace, identity and DCRs into the same subscription.
+- Turn off the firewall, VPN and ExpressRoute gateways, Bastion and DDoS plan. The Bicep defaults turn them on, and nothing in this series needs them.
+- Episode 12 onboards a new workload live. It covers creating a new subscription as a walkthrough only.
+
+**Not yet proven:** this layout hasn't been deployed. Test it before recording episode 2.
+
+### Landing zone policies that affect the labs
+
+Check each of these with a what-if and a test VM:
+
+- `Deny-Subnet-Without-Nsg`: every lab subnet needs a network security group.
+- `Deploy-VM-Backup`: sets up backup in a new vault for VMs without an exclusion tag. That costs money and makes cleanup harder, so set the tag or turn the assignment off.
+- `Enable-DDoS-VNET`: adds a DDoS plan to new virtual networks. Turn it off, because the demo has no plan.
+- `Deploy-VM-Monitoring`: connects VMs by itself, so a "before" shot with no association needs a planned exclusion or good timing.
+
+## Episodes 6 to 8: rework
+
+The merged drafts build their own workspace, rules and policy assignment. Move them onto the platform from episodes 4 and 5.
+
+| Episode | Keep | Change |
+|---|---|---|
+| 6 | The agent, rule and association explanation, and the event filter demo | Start from ALZ's three DCRs. Show that event logs are missing, then add one rule |
+| 7 | Two identities, and remediating existing VMs | Use the `Deploy-VM-Monitoring` assignment that's already there. Assign only the policy for the new rule |
+| 8 | The five checks and `check-vm.sh` | Break VMs that the landing zone onboarded |
 
 ## Episode 9: Patch every VM with policy
 
