@@ -34,8 +34,10 @@ in every episode — showing failures is what competitors skip.
   Azure, landing zone, Azure Monitor, Update Manager, Bicep, MSP.
 - [ ] Create the series playlist "Empty Tenant → Managed Landing Zone"
   (empty for now; episodes drop in as published).
-- [ ] Decide the upload mechanism (YouTube Data API client vs. browser
-  automation on the Mac) — pending.
+- [x] **Upload mechanism: decided — the user uploads.** The agent supplies the
+  complete kit per episode (title, description, chapters, tags, thumbnail
+  text, pinned comment, X thread, LinkedIn post); the user records, narrates
+  and uploads in YouTube Studio. No API client or browser automation needed.
 
 ## Release order — search first, arc second
 
