@@ -5,10 +5,10 @@ Working outline. The Azure Landing Zones (ALZ) accelerator is the foundation, an
 | # | Episode | Layer | Viewer ends up with |
 |---|---|---|---|
 | 1 | The finished environment | All | A reason to watch the rest |
-| 2 | Accelerator prerequisites and bootstrap | Foundation | Identities, repo and pipelines |
-| 3 | Management groups and subscription placement | Foundation | A working hierarchy |
-| 4 | Platform deployment | Foundation | A shared workspace, an agent identity and ALZ's three data collection rules (DCRs) |
-| 5 | Policy governance: inheritance, effects, exemptions | Foundation | Guardrails they understand |
+| 2 | Plan your landing zone | Foundation | A one-page decision sheet: hierarchy, subscriptions, naming and tags |
+| 3 | Accelerator prerequisites and bootstrap | Foundation | Identities, repo and pipelines |
+| 4 | Platform deployment: hierarchy, subscription placement and logging | Foundation | A working hierarchy, a shared workspace, an agent identity and ALZ's three data collection rules (DCRs) |
+| 5 | Policy governance: inheritance, effects, exemptions and tags | Foundation | Guardrails they understand, and the tags chosen in episode 2 |
 | 6 | What ALZ monitors, and what it misses | Monitoring | ALZ's DCRs explained, plus a rule for event logs and syslog |
 | 7 | Monitoring at scale with policy, identity and remediation | Monitoring | Old and new VMs that onboard through policy |
 | 8 | Why is my VM not reporting? | Monitoring | A troubleshooting method |
@@ -30,13 +30,14 @@ Working outline. The Azure Landing Zones (ALZ) accelerator is the foundation, an
 
 | Layer | Comes with ALZ | Added in this series |
 |---|---|---|
+| Tagging | No tag policies assigned by default | Policies for the required tags |
 | Monitoring | Workspace, agent identity, DCRs for VM insights, change tracking and Defender for SQL, and the policy that installs the agent and connects VMs | A DCR for Windows events and syslog, and the policy that connects it |
 | Patching | A check for missing updates (`Enable-AUM-CheckUpdates`) | Patch rings, schedules and failure alerts |
 | Alerts | Nothing | AMBA. Its VM heartbeat alert needs the agent data from episodes 6 to 8 |
 
 ## One subscription
 
-The demo uses one subscription. The accelerator recommends four for the platform, and two is the minimum it documents, for small businesses only. Say this on screen in episodes 2 and 3, and show the four-subscription layout as a diagram.
+The demo uses one subscription. The accelerator recommends four for the platform, and two is the minimum it documents, for small businesses only. Say this on screen in episodes 2 and 4, and show the four-subscription layout as a diagram.
 
 - Deploy the full management group tree. The platform groups exist but hold no subscription.
 - Place the subscription under Landing zones > Online, so its VMs inherit the landing zone policies. Corp also denies public endpoints and expects private DNS.
@@ -55,16 +56,29 @@ Check each of these with a what-if and a test VM:
 - `Enable-DDoS-VNET`: adds a DDoS plan to new virtual networks. Turn it off, because the demo has no plan.
 - `Deploy-VM-Monitoring`: connects VMs by itself, so a "before" shot with no association needs a planned exclusion or good timing.
 
-## Episodes 2 to 5: install guide
+## Episode 2: Plan your landing zone
+
+**Promise:** by the end, the viewer has made the decisions the accelerator depends on, before running it.
+
+- **Hierarchy:** what each management group is for, and why it follows policy needs instead of the org chart.
+- **Subscriptions:** when to split them, the recommended four for the platform, and the one-subscription demo.
+- **Naming:** a pattern, standard abbreviations, and which names are hard to change later. Use the accelerator's own names, such as `rg-alz-logging-eastus`, as the example.
+- **Tagging:** a small required set (owner, cost center, environment, workload), and whether to audit, add or require each tag.
+- **Other early decisions:** regions, access and network layout.
+
+**Lab guide:** a one-page decision sheet. Episode 3 turns the answers into accelerator settings.
+
+**Sources:** use Microsoft's public Cloud Adoption Framework guidance and write an original worksheet.
+
+## Episodes 3 to 5: install guide
 
 These episodes document how to install the accelerator. Each one gets a script and a lab guide.
 
 | Episode | The lab guide covers |
 |---|---|
-| 2 | Prerequisites, permissions, running the bootstrap, and what it creates |
-| 3 | Management group settings, the one-subscription layout, and the recommended four |
-| 4 | Running the pipeline, logging settings, and turning off the costly networking |
-| 5 | Which policies arrive, which to turn off for a lab, and how to check them |
+| 3 | Prerequisites, permissions, running the bootstrap, and what it creates |
+| 4 | Running the pipeline, management group and logging settings, placing the subscription, and turning off the costly networking |
+| 5 | Which policies arrive, which to turn off for a lab, how to check them, and assigning the tag policies |
 
 - **Show the normal route.** The bootstrap sets up the repo, pipelines and identities, and the pipelines deploy the templates.
 - **Document our choices.** Cover the settings we changed, why, and the problems we hit. Link to Microsoft's accelerator docs for the full list of options, because they change between releases.
@@ -72,9 +86,10 @@ These episodes document how to install the accelerator. Each one gets a script a
 
 Work in this order:
 
-1. **Trial the templates.** Deploy them from the command line to test the one-subscription layout. This provides settings, timings and screenshots for episodes 3 to 5, but it isn't the install method to teach.
-2. **Rehearse the bootstrap** in a private GitHub repo. Episode 2 depends on this.
-3. **Write the four guides** from what happened in both runs.
+1. **Trial the templates.** Deploy them from the command line to test the one-subscription layout. This provides settings, timings and screenshots for episodes 4 and 5, but it isn't the install method to teach.
+2. **Rehearse the bootstrap** in a private GitHub repo. Episode 3 depends on this.
+3. **Write the episode 2 decision sheet**, using the settings both runs needed.
+4. **Write the three install guides** from what happened in both runs.
 
 ## Episodes 6 to 8: rework
 
