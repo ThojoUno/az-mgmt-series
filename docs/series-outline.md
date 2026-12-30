@@ -55,6 +55,27 @@ Check each of these with a what-if and a test VM:
 - `Enable-DDoS-VNET`: adds a DDoS plan to new virtual networks. Turn it off, because the demo has no plan.
 - `Deploy-VM-Monitoring`: connects VMs by itself, so a "before" shot with no association needs a planned exclusion or good timing.
 
+## Episodes 2 to 5: install guide
+
+These episodes document how to install the accelerator. Each one gets a script and a lab guide.
+
+| Episode | The lab guide covers |
+|---|---|
+| 2 | Prerequisites, permissions, running the bootstrap, and what it creates |
+| 3 | Management group settings, the one-subscription layout, and the recommended four |
+| 4 | Running the pipeline, logging settings, and turning off the costly networking |
+| 5 | Which policies arrive, which to turn off for a lab, and how to check them |
+
+- **Show the normal route.** The bootstrap sets up the repo, pipelines and identities, and the pipelines deploy the templates.
+- **Document our choices.** Cover the settings we changed, why, and the problems we hit. Link to Microsoft's accelerator docs for the full list of options, because they change between releases.
+- **Name the tested version** in every guide.
+
+Work in this order:
+
+1. **Trial the templates.** Deploy them from the command line to test the one-subscription layout. This provides settings, timings and screenshots for episodes 3 to 5, but it isn't the install method to teach.
+2. **Rehearse the bootstrap** in a private GitHub repo. Episode 2 depends on this.
+3. **Write the four guides** from what happened in both runs.
+
 ## Episodes 6 to 8: rework
 
 The merged drafts build their own workspace, rules and policy assignment. Move them onto the platform from episodes 4 and 5.
