@@ -1,0 +1,18 @@
+// Run these in Azure Resource Graph Explorer. They cover Azure VMs. Remove the
+// resourceGroup line to check every VM you can see.
+
+// 1. Which VMs will be patched, and by which schedule?
+// Scheduled patching needs both: a schedule, and patch mode AutomaticByPlatform with the bypass set to true.
+resources
+| where type =~ 'microsoft.compute/virtualmachines'
+| where resourceGroup =~ 'rg-ep09-patching'
+| extend settings = iff(isnotnull(properties.osProfile.windowsConfiguration), properties.osProfile.windowsConfiguration.patchSettings, properties.osProfile.linuxConfiguration.patchSettings)
+| project VM = name, vmId = tolower(id), Ring = tostring(tags.PatchRing), PatchMode = tostring(settings.patchMode), Bypass = tostring(settings.automaticByPlatformSettings.bypassPlatformSafetyChecksOnUserSchedule)
+| join kind=leftouter (
+    maintenanceresources
+    | where type =~ 'microsoft.maintenance/configurationassignments'
+    | project vmId = tolower(tostring(properties.resourceId)), Schedule = tostring(split(properties.maintenanceConfigurationId, '/')[-1])
+  ) on vmId
+| extend Result = case(isempty(Schedule), 'NOT PATCHED: no schedule', PatchMode !~ 'AutomaticByPlatform' or Bypass !~ 'true', 'NOT PATCHED: wrong patch mode', 'Scheduled')
+| project VM, Ring, Schedule, PatchMode, Result
+| order by Result asc, VM asc
