@@ -1,4 +1,4 @@
-# Why Is My VM Silent? Find the Break in Five Checks
+# Azure VM Not Reporting to Azure Monitor? Here's the Fix
 
 **Length:** about 11 minutes
 **Problem it solves:** the agent is installed, policy is green, and there's still no data. People reinstall the agent and hope.
@@ -21,7 +21,7 @@ Each one is broken in a different way. Reinstalling the agent fixes none of them
 
 > **Screen:** [diagram 1](media/01-five-checks.png). The heartbeat question on top, and five numbered checks in a row: agent, identity, rule, network, data.
 
-For data to arrive, this whole chain has to work. The agent runs. It signs in with an identity. It finds its rule. It gets through the network. And the rule has to ask for the data you want.
+For data to arrive, this whole chain has to work. The agent runs. It signs in with an identity. It finds its rule, which tells it what to collect and where to send it. It gets through the network. And the rule has to ask for the data you want.
 
 So check them in that order, and stop at the first break. Everything after a break looks broken too, and it'll waste your afternoon.
 
@@ -51,7 +51,7 @@ I've put the checks in a script. It only reads. It doesn't change anything.
 
 **Check two, the identity.** There's our break. The agent has been told to sign in as `id-ep08-agent`. This VM doesn't have that identity. It has one that belongs to an application.
 
-This is the trap from the last episode. Policy saw one identity, left the VM alone, and installed the agent anyway.
+You can get here by doing the right thing. Say you roll the agent out with Azure Policy. The built-in policy sees that this VM already has an identity of its own, and leaves it alone, so it doesn't break the application. Then it installs the agent anyway.
 
 > **Screen:** the `token request 400` line in the output. 🔶
 
@@ -67,7 +67,7 @@ The fix is to add the identity. The application keeps the one it had. But check 
 
 Agent, fine. Identity, fine. **Check three, the rule.** Nothing is associated.
 
-If you've seen episode 6, you know this one. An agent with no rule does nothing, and it doesn't complain about it.
+In Azure Monitor, the rule and the VM are separate things, and an **association** links them. It's easy to miss. An agent with no rule does nothing, and it doesn't complain about it.
 
 > **Screen:** run the association command.
 
@@ -133,14 +133,14 @@ Is there a heartbeat? If not: agent, identity, rule, network, in that order. If 
 
 The script and the lab are in the repo. Point the script at one of your own VMs. It's safe, it only reads.
 
-Next time, we use what we've built to do something useful with these machines: patch every one of them, with policy, on a schedule that doesn't get Patch Tuesday wrong.
+Next time: patching. Every VM, with policy, on a schedule that doesn't get Patch Tuesday wrong.
 
 ---
 
 ## Title and thumbnail
 
-- **Title:** Why Is My VM Silent? Find the Break in Five Checks
-- **Alternative for search:** Azure Monitor Agent Not Sending Data: How to Troubleshoot It
+- **Title:** Azure VM Not Reporting to Azure Monitor? Here's the Fix
+- **Alternative:** Why Is My VM Silent? Find the Break in Five Checks
 - **Thumbnail:** [thumbnail.png](media/thumbnail.png). "Why is my VM silent?" above the chain from agent to no data
 - **Short:** "Same symptom, three causes", cut from 7:20
 

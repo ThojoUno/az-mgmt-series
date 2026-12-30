@@ -1,4 +1,4 @@
-# Your Patch Schedule Might Run Before Patch Tuesday
+# Azure Update Manager: Patch Every VM with Azure Policy
 
 **Length:** about 12 minutes
 **Problem it solves:** servers get patched by hand, by whoever remembers, and new ones are missed.
@@ -127,7 +127,7 @@ My first version only sent it when *more than one* machine failed. Think about t
 
 One last mistake of mine. The old version connected its alerts to email with an alert processing rule, covering the whole subscription. That adds my patching email to **every** alert in the subscription.
 
-Which is a problem, because next time we're adding a lot of alerts. Now each patching alert calls its own action group, and leaves the others alone.
+Which is a problem, because later in this series we're adding a lot of alerts. Now each patching alert calls its own action group, and leaves the others alone.
 
 ## 11:20 Wrap
 
@@ -137,14 +137,14 @@ Count from Tuesday, not from Wednesday. Look before you enforce. And check for t
 
 The accelerator, the lab and the queries are in the repo. Try it in a test subscription first, because it does reboot things.
 
-Next time: Azure Monitor Baseline Alerts, so you hear about the problems you didn't think of.
+Next time, back to monitoring: the Azure Monitor Agent, and the one missing piece that leaves it installed, healthy and sending nothing.
 
 ---
 
 ## Title and thumbnail
 
-- **Title:** Your Patch Schedule Might Run Before Patch Tuesday
-- **Alternative for search:** Azure Update Manager: Patch Every VM with Azure Policy
+- **Title:** Azure Update Manager: Patch Every VM with Azure Policy
+- **Alternative:** Your Patch Schedule Might Run Before Patch Tuesday
 - **Thumbnail:** [thumbnail.png](media/thumbnail.png). "Patched six days early" above the July 2026 calendar
 - **Short:** "The Patch Tuesday bug in my own accelerator", cut from the hook. The next month with this problem is September 2027
 

@@ -1,6 +1,6 @@
 # Empty Tenant to Managed Landing Zone
 
-Working outline. Episodes 6 to 9 stand alone, so record those first to test demand.
+Working outline. Episodes 6 to 9 stand alone, so record those first to test demand. **Release order: 8, 9, 6, 7,** then 1 to 5. Episode numbers don't change.
 
 | # | Episode | Viewer ends up with |
 |---|---|---|
@@ -31,7 +31,7 @@ Working outline. Episodes 6 to 9 stand alone, so record those first to test dema
 5. **Deploy safely:** `DoNotEnforce`, review compliance, then `Default`.
 6. **Prove it:** create a VM and watch policy attach it, then remediate an existing VM.
 7. **Break it:** cause a failed patch run and show the alert arriving.
-8. **Lead into AMBA:** why v1's alert processing rule would have caught every AMBA alert too.
+8. **Set up AMBA for later:** why v1's alert processing rule would have caught every AMBA alert too.
 
 **Demo needs:** a test tenant, one Windows VM, one Linux VM, one Arc server, and a patch run completed before recording.
 
