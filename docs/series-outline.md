@@ -9,6 +9,7 @@ Working outline. The Azure Landing Zones (ALZ) accelerator is the foundation, an
 | 3 | Accelerator prerequisites and bootstrap | Foundation | Identities, repo and pipelines |
 | 4 | Platform deployment: hierarchy, subscription placement and logging | Foundation | A working hierarchy, a shared workspace, an agent identity and ALZ's three data collection rules (DCRs) |
 | 5 | Policy governance: inheritance, effects, exemptions and tags | Foundation | Guardrails they understand, and the tags chosen in episode 2 |
+| Bonus | Teach Claude Code the ALZ accelerator | Foundation | A skill they can install, test and improve |
 | 6 | What ALZ monitors, and what it misses | Monitoring | ALZ's DCRs explained, plus a rule for event logs and syslog |
 | 7 | Monitoring at scale with policy, identity and remediation | Monitoring | Old and new VMs that onboard through policy |
 | 8 | Why is my VM not reporting? | Monitoring | A troubleshooting method |
@@ -24,6 +25,7 @@ Working outline. The Azure Landing Zones (ALZ) accelerator is the foundation, an
 
 - **Build and record 2 to 11 in order.** Each lab starts from the environment the previous episode left behind.
 - **Record episode 1 after episode 11, and publish it first.** It shows the finished environment.
+- **The bonus episode follows episode 5** and isn't needed for any later episode.
 - **Each episode still solves one problem.** Open with that problem, then recap the platform in a sentence or two for viewers who arrive from search.
 
 ## What each layer adds
@@ -90,6 +92,24 @@ Work in this order:
 2. **Rehearse the bootstrap** in a private GitHub repo. Episode 3 depends on this.
 3. **Write the episode 2 decision sheet**, using the settings both runs needed.
 4. **Write the three install guides** from what happened in both runs.
+
+## Bonus episode: Teach Claude Code the ALZ accelerator
+
+**Promise:** by the end, the viewer can install our skill, see where it helps and where it doesn't, and improve it.
+
+The skill is in [.claude/skills/alz-accelerator](../.claude/skills/alz-accelerator/SKILL.md). It covers planning, settings, checks, deployment and verification.
+
+1. **Hook:** ask Claude to plan a one-subscription landing zone. Without the skill, the plan looks good but leaves subscription moves turned on.
+2. **What a skill is:** instructions, reference files and a script. Show how each problem from episodes 3 to 5 became a line in the skill.
+3. **Run the checker:** it finds a name clash and a subscription placed in two groups before anything is deployed.
+4. **Test it fairly:** the same prompts with and without the skill, in clean folders, with the criteria written first and a grader that isn't told which is which.
+5. **Show the honest result:** a clear gain on setup, and almost none on work it wasn't written for.
+6. **Improve it live:** add guidance for changing a running platform, then retest the public IP prompt.
+7. **Keep it safe:** it never handles tokens, and it asks before changing anything.
+
+**Test result so far (December 30, 2026, one run per prompt):** 41 of 42 criteria with the skill and 35 without. The two new prompts scored 19 and 18 of 20. Rerun the tests before recording, and don't present these numbers as a benchmark.
+
+**Before recording:** test the skill on a second person's setup, and recheck versions, prices and links.
 
 ## Episodes 6 to 8: rework
 
