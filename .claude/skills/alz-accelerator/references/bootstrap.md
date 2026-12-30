@@ -8,7 +8,7 @@ The bootstrap creates the repos, pipelines, identities and first management grou
 |---|---|---|
 | Private code | Private projects are available on the free tier | On a Free organization the bootstrap creates **public** repos, which hold tenant and subscription IDs |
 | Approval before deploying | Approval check on the apply service connection. A single approver can approve their own run | Required reviewers on a private repo aren't available on Free, Pro or Team |
-| Something to run on | A new organization has no Microsoft-hosted job for private projects until billing is linked or a free grant is approved. Confirm the job exists | Hosted runners |
+| Something to run on | A new organization has no Microsoft-hosted job for private projects until billing is set up. The free job is then granted automatically. Confirm it exists before running the bootstrap | Hosted runners |
 | Right tenant | The organization must be connected to the target tenant | Not applicable |
 | Names | The project and main repo need different names | |
 

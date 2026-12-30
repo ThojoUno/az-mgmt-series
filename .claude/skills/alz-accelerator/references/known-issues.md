@@ -25,7 +25,15 @@ variable "resource_providers" {
 ```
 
 ### `No hosted parallelism has been purchased or granted` (observed)
-The Azure DevOps organization has no Microsoft-hosted job for private projects. The files weren't tested, so don't treat this as a code failure. Link billing, then confirm the job appears; it may not appear straight away. Microsoft has a request form at `https://aka.ms/azpipelines-parallelism-request`. Buying a job isn't the first answer.
+The Azure DevOps organization has no Microsoft-hosted job for private projects. The files weren't tested, so don't treat this as a code failure.
+
+Microsoft grants the free job automatically once billing is set up. The old request form is retired, although some pages still mention it. So if the job count stays at 0, check billing first:
+1. In the right organization, open **Organization settings > Billing**. It should show a linked subscription, not a **Set up billing** button. Choosing a subscription isn't enough: it has to be saved.
+2. The subscription must be in the same Entra tenant as the organization, and can't be a Free Trial.
+3. The person needs to be a Project Collection Administrator, with Owner or Contributor on the subscription.
+4. Check the count under **Organization settings > Parallel jobs**. Microsoft doesn't say how long the free job takes to appear.
+
+Buying a job isn't the first answer.
 
 A subscription with a spending limit was refused for billing (observed). Microsoft's docs exclude the Free Trial, and warn that Azure DevOps charges can reach a spending limit almost immediately and disable the subscription. Don't tell someone to remove a spending limit just for this, because it protects them from unexpected charges.
 
