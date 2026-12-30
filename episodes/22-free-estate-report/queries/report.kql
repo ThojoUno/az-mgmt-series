@@ -1,0 +1,39 @@
+// The report's three queries. Run them in Azure Resource Graph Explorer, one at a time.
+// Keep them the same as the ones in lab/Publish-EstateReport.ps1.
+
+// 1. Every VM, with its last update check. An empty checkStatus means nobody looked in the last 7 days.
+resources
+| where type =~ 'microsoft.compute/virtualmachines'
+| project vmId = tolower(id), name, resourceGroup, os = tostring(properties.storageProfile.osDisk.osType)
+| join kind=leftouter (
+    patchassessmentresources
+    | where type =~ 'microsoft.compute/virtualmachines/patchassessmentresults'
+    | extend counts = properties.availablePatchCountByClassification
+    | project vmId = tostring(split(tolower(id), '/patchassessmentresults/')[0]),
+        checkStatus = tostring(properties.status),
+        missing = coalesce(toint(counts.security), 0) + coalesce(toint(counts.critical), 0),
+        checked = format_datetime(todatetime(properties.lastModifiedDateTime), 'yyyy-MM-dd HH:mm')
+) on vmId
+| project vmId, name, resourceGroup, os, checkStatus, missing, checked
+| order by vmId asc
+
+// 2. Which critical and security updates are missing?
+patchassessmentresources
+| where type =~ 'microsoft.compute/virtualmachines/patchassessmentresults/softwarepatches'
+| where tostring(properties.classifications) has_any ('Critical', 'Security')
+| project vmId = tostring(split(tolower(id), '/patchassessmentresults/')[0]), patch = tostring(properties.patchName)
+| summarize patches = make_set(patch, 50) by vmId
+| order by vmId asc
+
+// 3. Which policies does each VM fail?
+policyresources
+| where type =~ 'microsoft.policyinsights/policystates'
+| where properties.complianceState =~ 'NonCompliant' and properties.resourceType =~ 'microsoft.compute/virtualmachines'
+| project vmId = tolower(tostring(properties.resourceId)), assignmentId = tolower(tostring(properties.policyAssignmentId)), assignmentName = tostring(properties.policyAssignmentName)
+| join kind=leftouter (
+    policyresources
+    | where type =~ 'microsoft.authorization/policyassignments'
+    | project assignmentId = tolower(id), displayName = tostring(properties.displayName)
+) on assignmentId
+| summarize policies = make_set(iff(isempty(displayName), assignmentName, displayName), 50) by vmId
+| order by vmId asc
