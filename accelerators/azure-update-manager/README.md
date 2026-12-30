@@ -50,6 +50,8 @@ Azure Update Manager does not need the Azure Monitor Agent or a Log Analytics wo
 
 Avoid `Month Second Wednesday`. In a month that starts on a Wednesday, such as July 2026, it runs six days *before* Patch Tuesday, so dev misses that month's updates.
 
+**East of about UTC+6, midnight with `Offset1` is too early.** Microsoft typically releases updates at 10:00 AM Pacific on Patch Tuesday. When it's midnight on Wednesday in Singapore, Tokyo or Sydney, they aren't out yet. Use `Offset2` for both rings, which keeps them seven days apart, or start later in the day.
+
 To run several rings in one subscription, give each ring `machineTags`. A machine without a matching tag is not patched, and a ring without tags takes every machine.
 
 ## What changed from v1
