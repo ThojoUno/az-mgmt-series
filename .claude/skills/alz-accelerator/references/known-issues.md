@@ -1,0 +1,62 @@
+# Known issues
+
+**Observed** means it happened in a real run in December 2026 with accelerator v2.6.0 and bootstrap v7.3.4. **Source** means it was read in the code or docs but not triggered.
+
+## Bootstrap
+
+### `TF400948: A Git repository with the name ... already exists` (observed)
+Azure DevOps creates an empty default repo named after each new project. The bootstrap's main repo defaults to `<service_name>-<environment_name>`. If the project has that name too, they clash.
+
+Fix: change the project name, or set the repo name:
+```yaml
+resource_names:
+  version_control_system_repository: "contoso-platform"
+```
+After a partial apply, keep the project name and change the repo name, so the existing project isn't replaced. Then plan again.
+
+### `DisallowedProvider` for `Microsoft.CustomProviders` (observed)
+Azure refused this registration on a credit-based partner benefit subscription. The cause isn't confirmed. The bootstrap has no top-level setting to skip a provider. Retrying doesn't help.
+
+Fix: add `modules/azure/local_override.tf` in the downloaded bootstrap. Copy the current default list from `modules/azure/variables.tf` and leave out only the blocked provider:
+```hcl
+variable "resource_providers" {
+  default = [ /* the module's list, without the blocked provider */ ]
+}
+```
+
+### `No hosted parallelism has been purchased or granted` (observed)
+The Azure DevOps organization has no Microsoft-hosted job for private projects. The files weren't tested, so don't treat this as a code failure. Link billing, then confirm the job appears; it may not appear straight away. Microsoft has a request form at `https://aka.ms/azpipelines-parallelism-request`. Buying a job isn't the first answer.
+
+A subscription with a spending limit was refused for billing (observed). Microsoft's docs exclude the Free Trial, and warn that Azure DevOps charges can reach a spending limit almost immediately and disable the subscription. Don't tell someone to remove a spending limit just for this, because it protects them from unexpected charges.
+
+### Subscription placed in two groups (observed in generated files)
+With one subscription for management and connectivity, the generated files list it under both platform groups. Approving delivery could move it out of its landing zone. `move_subscriptions_to_target_management_group: false` doesn't change these files.
+
+Fix: set `subscriptionsToPlaceInManagementGroup: []` in `platform-connectivity/main.bicepparam` and `platform-management/main.bicepparam`. Place it on purpose, in one group, last.
+
+## Platform
+
+### Saved queries fail in the workspace (observed)
+The workspace module turns `forceCmkForQuery` on, and v2.6.0 has no setting for it. Saved queries then need a linked storage account. A basic log alert still worked.
+
+Fix, if customer-managed storage isn't a requirement: in `templates/core/logging/main.bicep`, add a parameter and pass it to the workspace module beside `features`:
+```bicep
+param parLogAnalyticsWorkspaceForceCmkForQuery bool = false
+// in the workspace module's params:
+forceCmkForQuery: parLogAnalyticsWorkspaceForceCmkForQuery
+```
+
+### Policies to decide on
+| Policy | Where | Why it needs a decision |
+|---|---|---|
+| `Deploy-MDFC-Config-H224`, `Deploy-SvcHealth-BuiltIn` | Root | Contain placeholder email addresses |
+| `Enable-DDoS-VNET` | Landing zones, connectivity | Points at a DDoS plan that may not exist, and that plan is expensive |
+| `Deploy-VM-Backup` | Landing zones | Backs up VMs automatically, which costs money and complicates cleanup |
+
+Leave one out with `managementGroupExcludedPolicyAssignments`. Make the same change to `parManagementGroupExcludedPolicyAssignments` in the matching `main-rbac.bicepparam`, or role assignments may refer to a policy that isn't there.
+
+### Defender for Endpoint policy fails on VMs (observed)
+Azure said the subscription wasn't authorized to download the onboarding package. Defender for Servers was on the Free tier, which is the likely cause. Monitoring wasn't affected.
+
+### A what-if shows tags being removed (observed)
+An older tag policy had added tags the template doesn't include. The tags were present after deployment. A what-if doesn't show what policy will add afterwards.
