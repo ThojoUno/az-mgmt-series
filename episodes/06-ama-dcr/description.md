@@ -5,10 +5,11 @@ Before you publish:
 - Replace the chapter times. These are the planned times from the script, not the edited video.
 - Check the text against the deployed lab. The script's [Check before recording](script.md#check-before-recording) list isn't done yet.
 - Open the repo links while signed out.
+- Release order: this is the third video. Add a link to the episode 8 video.
 
 ## Title
 
-Your Azure VM Agent Is Installed. So Where's the Data?
+Azure Monitor Agent Explained: DCRs and Associations
 
 ## Description
 

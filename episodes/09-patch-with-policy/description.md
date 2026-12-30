@@ -5,11 +5,11 @@ Before you publish:
 - Replace the chapter times. These are the planned times from the script, not the edited video.
 - Check the text against the deployed lab. The script's [Check before recording](script.md#check-before-recording) list isn't done yet.
 - Open the repo links while signed out.
-- Add a link to the previous episode.
+- Release order: this is the second video. Add a link to the episode 8 video.
 
 ## Title
 
-Your Patch Schedule Might Run Before Patch Tuesday
+Azure Update Manager: Patch Every VM with Azure Policy
 
 ## Description
 

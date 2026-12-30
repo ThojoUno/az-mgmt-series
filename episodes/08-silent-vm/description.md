@@ -5,11 +5,11 @@ Before you publish:
 - Replace the chapter times. These are the planned times from the script, not the edited video.
 - Check the text against the deployed lab. The script's [Check before recording](script.md#check-before-recording) list isn't done yet.
 - Open the repo links while signed out.
-- Add links to the episode 6 and 7 videos.
+- Release order: this is the first video. Add links to the episode 6 and 7 videos once they're out.
 
 ## Title
 
-Why Is My VM Silent? Find the Break in Five Checks
+Azure VM Not Reporting to Azure Monitor? Here's the Fix
 
 ## Description
 

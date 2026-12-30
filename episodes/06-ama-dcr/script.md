@@ -1,4 +1,4 @@
-# Your Azure VM Agent Is Installed. So Where's the Data?
+# Azure Monitor Agent Explained: DCRs and Associations
 
 **Length:** about 10 minutes
 **Promise:** by the end, you can look at any VM and say what it collects, where it goes, and why it might be sending nothing.
@@ -102,7 +102,7 @@ And one more. That assignment sets `enableProcessesAndDependencies` to true. Tha
 
 ## 9:45 Wrap
 
-Agent, rule, association. If a VM is quiet, ask three questions. Is the agent installed? Is there a rule? Is there a line between them?
+Agent, rule, association. If a VM is quiet, ask three questions. Is the agent installed? Is there a rule? Is there a line between them? If all three are fine and it's still quiet, the silent VM video has the full set of checks.
 
 Doing this by hand for two VMs is fine. For two hundred it isn't. Next time, policy does it for us.
 
@@ -110,8 +110,8 @@ Doing this by hand for two VMs is fine. For two hundred it isn't. Next time, pol
 
 ## Title and thumbnail
 
-- **Title:** Your Azure VM Agent Is Installed. So Where's the Data?
-- **Alternative for search:** Azure Data Collection Rules Explained: AMA, DCR and DCR Associations
+- **Title:** Azure Monitor Agent Explained: DCRs and Associations
+- **Alternative:** Your Azure VM Agent Is Installed. So Where's the Data?
 - **Thumbnail:** [thumbnail.png](media/thumbnail.png). "Agent installed. No data." above a VM and a DCR with the association missing
 - **Short:** the 999 event being dropped, as "Cut your Log Analytics bill with one line"
 
