@@ -38,7 +38,7 @@ Buying a job isn't the first answer.
 A subscription with a spending limit was refused for billing (observed). Microsoft's docs exclude the Free Trial, and warn that Azure DevOps charges can reach a spending limit almost immediately and disable the subscription. Don't tell someone to remove a spending limit just for this, because it protects them from unexpected charges.
 
 ### `No agent found in pool Azure Pipelines` just after billing is set up (observed)
-The free job can show as granted before Microsoft's hosted pool has an agent for the organization. A run started in that gap fails within seconds, and the files aren't tested. In one new setup, the pool still had no agents more than six minutes after the job appeared. The full delay isn't known, and Microsoft doesn't state one.
+The free job can show as granted before Microsoft's hosted pool has an agent for the organization. A run started in that gap fails within seconds, and the files aren't tested. In one new setup, an agent appeared between 10 and 30 minutes after the job did. Microsoft doesn't state a delay.
 
 Tell the user to expect a wait, so they don't start changing settings that are already right:
 1. Confirm that the job count is 1 or more, and that the pipeline uses `vmImage: ubuntu-latest` or another current image.
