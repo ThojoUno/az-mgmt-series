@@ -42,21 +42,25 @@ Working outline. The Azure Landing Zones (ALZ) accelerator is the foundation, an
 The demo uses one subscription. The accelerator recommends four for the platform, and two is the minimum it documents, for small businesses only. Say this on screen in episodes 2 and 4, and show the four-subscription layout as a diagram.
 
 - Deploy the full management group tree. The platform groups exist but hold no subscription.
-- Place the subscription under Landing zones > Online, so its VMs inherit the landing zone policies. Corp also denies public endpoints and expects private DNS.
+- Place the subscription under Landing zones > Online as the last step, so its VMs inherit the landing zone policies. Corp also denies public endpoints and expects private DNS.
 - Deploy the shared workspace, identity and DCRs into the same subscription.
 - Turn off the firewall, VPN and ExpressRoute gateways, Bastion and DDoS plan. The Bicep defaults turn them on, and nothing in this series needs them.
 - Episode 12 onboards a new workload live. It covers creating a new subscription as a walkthrough only.
 
-**Not yet proven:** this layout hasn't been deployed. Test it before recording episode 2.
+**Tested on December 30, 2026 (accelerator v2.6.0):** all 16 deployment steps worked from the command line with one subscription. Policy alone connected a new Linux VM and a new Windows VM to the shared workspace, in about 11 and 17 minutes.
+
+**Not yet proven:** the same deployment through the pipelines, the network settings, and AMBA's own alert rules.
 
 ### Landing zone policies that affect the labs
 
-Check each of these with a what-if and a test VM:
-
-- `Deny-Subnet-Without-Nsg`: every lab subnet needs a network security group.
-- `Deploy-VM-Backup`: sets up backup in a new vault for VMs without an exclusion tag. That costs money and makes cleanup harder, so set the tag or turn the assignment off.
-- `Enable-DDoS-VNET`: adds a DDoS plan to new virtual networks. Turn it off, because the demo has no plan.
-- `Deploy-VM-Monitoring`: connects VMs by itself, so a "before" shot with no association needs a planned exclusion or good timing.
+| Policy | What to do |
+|---|---|
+| `Deny-Subnet-Without-Nsg` | Give every lab subnet a network security group |
+| `Deploy-VM-Backup` | Leave it out. It sets up backup for VMs automatically, which costs money and makes cleanup harder |
+| `Enable-DDoS-VNET` | Leave it out. The demo has no DDoS plan |
+| `Deploy-MDFC-Config-H224`, `Deploy-SvcHealth-BuiltIn` | Set real email addresses or leave them out. They come with placeholders |
+| `Deploy-VM-Monitoring` | Policy reached a new VM within two minutes, so open the page before creating the VM if you want a "before" shot |
+| Defender for Endpoint | It failed on both test VMs, probably because Defender for Servers was on the Free tier. Leave it out or explain the failures |
 
 ## Episode 2: Plan your landing zone
 
@@ -86,12 +90,28 @@ These episodes document how to install the accelerator. Each one gets a script a
 - **Document our choices.** Cover the settings we changed, why, and the problems we hit. Link to Microsoft's accelerator docs for the full list of options, because they change between releases.
 - **Name the tested version** in every guide.
 
+### Problems to teach
+
+All of these happened in our own runs.
+
+| Episode | Problem | What to show |
+|---|---|---|
+| 3 | A new Azure DevOps organization has no hosted pipeline job | Save billing first, then wait for the free job before running the bootstrap |
+| 3 | Azure DevOps billing refused a subscription with a spending limit | Use a separate pay-as-you-go subscription for billing. Keep the limit |
+| 3 | On a free GitHub organization, the bootstrap makes public repos that show your IDs | Check the plan before choosing GitHub. We read this in the docs and code, and didn't run it |
+| 3 | Pressing Enter at the bootstrap's prompt applies the plan | Type `n` to stop, then plan and apply separately |
+| 3 | The project and main repo had the same name | Set a different repo name |
+| 3 | Azure refused to register `Microsoft.CustomProviders` | Leave it out with an override file |
+| 4 | The generated files place one subscription in two groups | Empty both lists, then place it once, last |
+| 4 | Saved queries are blocked in the new workspace | Turn off `forceCmkForQuery` in the template |
+| 5 | The default command-line list hides inherited policies | Query the API, then compare |
+
 Work in this order:
 
-1. **Trial the templates.** Deploy them from the command line to test the one-subscription layout. This provides settings, timings and screenshots for episodes 4 and 5, but it isn't the install method to teach.
-2. **Rehearse the bootstrap** in a private GitHub repo. Episode 3 depends on this.
+1. **Done: trial the templates.** This gave us tested settings, timings and screenshots for episodes 4 and 5. Deploying from the command line isn't the install method to teach.
+2. **In progress: rehearse the bootstrap** in a private Azure DevOps project. The bootstrap works. The pipelines still have to check and deploy the platform.
 3. **Write the episode 2 decision sheet**, using the settings both runs needed.
-4. **Write the three install guides** from what happened in both runs.
+4. **Write the three install guides** from what happened in both runs. Show Azure DevOps on screen and explain what differs on GitHub.
 
 ## Bonus episode: Teach Claude Code the ALZ accelerator
 
