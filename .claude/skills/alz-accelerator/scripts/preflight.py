@@ -95,7 +95,7 @@ def check_config(folder, draft=False):
             add("FAIL", "The new project and the main repo have the same name. Azure DevOps already creates "
                         "a repo with the project's name. Set resource_names.version_control_system_repository.")
         if not truthy("use_self_hosted_agents", "true"):
-            add("WARN", "Microsoft-hosted agents: confirm the organization has a hosted job for private projects.")
+            add("WARN", "Microsoft-hosted agents: confirm the organization has a hosted job for private projects. A new one can take a while to work.")
     elif "github" in d.get("bootstrap_module_name", ""):
         add("WARN", "GitHub: confirm the organization's plan. On Free, the repos are public and show your IDs. "
                     "Required reviewers on private repos aren't available on Free, Pro or Team.")
