@@ -1,9 +1,10 @@
 # Empty Tenant to Managed Landing Zone
 
-Working outline. Episodes 6 to 9 stand alone, so record those first to test demand. **Release order: 8, 9, 6, 7,** then 1 to 5. Episode numbers don't change.
+Working outline. Episodes 6 to 9 stand alone, so record those first to test demand. **Release order: 8, 9, 6, 7,** then 0 to 5. Episode numbers don't change.
 
 | # | Episode | Viewer ends up with |
 |---|---|---|
+| 0 | How much of a landing zone can you build for $0? | A governed, monitored subscription with no bill |
 | 1 | The finished environment | A reason to watch the rest |
 | 2 | Accelerator prerequisites and bootstrap | Identities, repo and pipelines |
 | 3 | Management groups and subscription placement | A working hierarchy |

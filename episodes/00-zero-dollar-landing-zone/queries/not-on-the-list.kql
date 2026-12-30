@@ -1,0 +1,18 @@
+// Run this in Azure Resource Graph Explorer, before you switch the policy to Deny.
+// It lists what you already have that isn't on the $0 list. Works on any subscription.
+// Not everything it finds costs money. Everything it finds is worth looking up.
+// Keep the list the same as freeResourceTypes in lab/platform.bicep.
+resources
+| where type !in~ (
+    'microsoft.insights/actiongroups',
+    'microsoft.insights/activitylogalerts',
+    'microsoft.insights/datacollectionrules',
+    'microsoft.maintenance/maintenanceconfigurations',
+    'microsoft.managedidentity/userassignedidentities',
+    'microsoft.network/networksecuritygroups',
+    'microsoft.network/networkwatchers',
+    'microsoft.network/routetables',
+    'microsoft.network/virtualnetworks',
+    'microsoft.operationalinsights/workspaces')
+| summarize Count = count(), Examples = make_set(name, 3) by type, subscriptionId
+| order by Count desc
