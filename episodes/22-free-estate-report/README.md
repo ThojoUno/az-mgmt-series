@@ -44,13 +44,13 @@ You need at least one running VM. If you have a test VM already, skip to step 3.
 1. Pick an older Windows image, so that updates are missing:
 
    ```bash
-   az vm image list --location eastus2 --publisher MicrosoftWindowsServer --offer WindowsServer --sku 2022-datacenter-g2 --all --query "[?sku=='2022-datacenter-g2'].version" --output tsv
+   az vm image list --location eastus --publisher MicrosoftWindowsServer --offer WindowsServer --sku 2022-datacenter-g2 --all --query "[?sku=='2022-datacenter-g2'].version" --output tsv
    ```
 
 2. Create the VM. It gets a public IP address so that it can reach Windows Update, and nothing can connect in:
 
    ```bash
-   az group create --name rg-ep22-vm --location eastus2
+   az group create --name rg-ep22-vm --location eastus
    az vm create --resource-group rg-ep22-vm --name vm-ep22 --image "MicrosoftWindowsServer:WindowsServer:2022-datacenter-g2:<version from the list>" --size Standard_B2as_v2 --admin-username azureuser --admin-password "$(openssl rand -base64 24)aA1!" --public-ip-sku Standard --nsg-rule NONE
    ```
 
@@ -63,11 +63,11 @@ You need at least one running VM. If you have a test VM already, skip to step 3.
 ## 2. Deploy
 
 ```bash
-az deployment sub what-if --name ep22-lab --location eastus2 --parameters lab/main.bicepparam
+az deployment sub what-if --name ep22-lab --location eastus --parameters lab/main.bicepparam
 ```
 
 ```bash
-az deployment sub create --name ep22-lab --location eastus2 --parameters lab/main.bicepparam
+az deployment sub create --name ep22-lab --location eastus --parameters lab/main.bicepparam
 ```
 
 Automation downloads the runbook from this public repo. To use your own copy, add `--parameters runbookUri=<raw URL>`.
