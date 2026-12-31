@@ -7,7 +7,7 @@ description: Plan, configure, check and safely deploy the Azure Landing Zones (A
 
 Help someone get from decisions to a working Azure landing zone without surprise costs, exposed IDs or an accidental subscription move. The accelerator's own docs explain every option. This skill adds what they don't make obvious: safe order, checks and problems found in real use.
 
-Tested with accelerator v2.6.0, bootstrap v7.3.4 and ALZ PowerShell module 7.1.5 in December 2026. If the user has other versions, say so and check the current source before relying on a version-specific finding.
+Tested with accelerator v2.6.0, bootstrap v7.3.4 and ALZ PowerShell module 7.1.5 in December 2026, from the bootstrap through an Azure DevOps pipeline deployment. If the user has other versions, say so and check the current source before relying on a version-specific finding.
 
 ## Why the safety steps matter
 
@@ -51,9 +51,15 @@ Fix each `FAIL`. Explain each `WARN` and let the user decide. A clean result onl
 
 Compile every parameter file, then run what-ifs. Report what is created, changed and deleted, and name what the what-if couldn't evaluate. Child management groups that don't exist yet can't be previewed, and policy effects never appear in a what-if.
 
+Don't count a green pipeline check as a preview without reading its log: the first run skips the what-ifs. Later runs list hundreds of unchanged policies as modified. [Pipelines](references/pipeline.md) explains how to read both.
+
 ### 5. Deploy
 
-Ask first. Deploy the root, then the other groups and logging, then role assignments. **Place subscriptions last**, so the workspace and identities exist before the policies that use them apply. Stop at the first failure and read the error before retrying: a retry won't fix a naming or permission problem.
+Ask first. Deploy the root, then the other groups and logging, then role assignments. **Place subscriptions last**, so the workspace and identities exist before the policies that use them apply. Stop at the first failure and read the error before retrying: a retry won't fix a naming problem or a missing role. The exception is a permission error on a management group the same run just created, which the pipeline's own retries can clear.
+
+For a pipeline deployment, read [pipelines](references/pipeline.md) first. Merging starts it, and approving it is the user's decision.
+
+**Cleaning up is a deployment too.** Never suggest `Remove-PlatformLandingZone` without the warning in [known issues](references/known-issues.md): by default it deletes every resource group in the subscriptions it processes.
 
 ### 6. Verify
 

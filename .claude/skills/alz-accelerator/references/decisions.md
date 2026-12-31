@@ -19,8 +19,8 @@ Settle these before writing settings. Record the answers in the decision sheet a
 This works for a lab. It isn't a documented layout, so describe it as an adaptation and show the recommended four alongside it.
 
 - Set management and connectivity to the same ID, and leave identity and security empty.
-- Set `move_subscriptions_to_target_management_group: false`. It defaults to true.
-- Place the subscription under Landing zones > Online, so workloads inherit the landing zone policies. The shared workspace can sit in the same subscription.
+- Set `move_subscriptions_to_target_management_group: false`. It defaults to true. Then move the subscription under the new root group yourself before running a pipeline, because the pipelines only have access there. The default does that move for you, but we haven't tested it with one subscription in two roles.
+- After the first deployment, place the subscription under Landing zones > Online with a pull request (see [pipelines](pipeline.md)), so workloads inherit the landing zone policies. The shared workspace can sit in the same subscription.
 - Edit the generated repo before the first deployment. See "Subscription placed in two groups" in [known issues](known-issues.md).
 
 ## Existing resources

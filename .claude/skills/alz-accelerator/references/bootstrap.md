@@ -39,4 +39,5 @@ Read a saved plan with `terraform show -json <file>`, and drop the `variables` k
 
 - **Don't merge to `main` yet.** Any push to `main` starts the delivery pipeline.
 - Clone the generated repo, run `preflight.py --repo`, and make changes through a pull request.
-- The first pipeline run skips most what-ifs, because the child management groups don't exist. Its success isn't a full preview.
+- If subscription moves were turned off, move the subscription under the new root group before running a pipeline.
+- The first pipeline run skips the what-ifs, because the child management groups don't exist. Its success isn't a preview. See [pipelines](pipeline.md).

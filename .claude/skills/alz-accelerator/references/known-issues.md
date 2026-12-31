@@ -52,6 +52,31 @@ With one subscription for management and connectivity, the generated files list 
 
 Fix: set `subscriptionsToPlaceInManagementGroup: []` in `platform-connectivity/main.bicepparam` and `platform-management/main.bicepparam`. Place it on purpose, in one group, last.
 
+## Pipelines
+
+### `Please provide a valid tenant or a valid subscription` (observed)
+Sign-in worked, but the pipeline's identity couldn't see the subscription, because it wasn't under the new root management group. This happens when subscription moves were turned off in the bootstrap. Fix: move the subscription under that group, as described in [pipelines](pipeline.md). Extra role assignments aren't needed.
+
+### `AuthorizationFailed` on a management group the run just created (observed)
+One step was refused permission to write policies to its new group, then passed when the pipeline retried it. The likely cause is a delay before access reaches a new group. The task retries up to 10 times by itself, so don't cancel the run. If every retry fails, it's a real permission problem.
+
+### The check passed, but nothing was previewed (observed)
+On a first deployment, the pipeline skips the what-ifs and still shows them as passed. See [pipelines](pipeline.md).
+
+### A what-if lists hundreds of modified policies (observed)
+Usually noise on a repeat run. See "Reading a what-if on a live platform" in [pipelines](pipeline.md) before saying so.
+
+## Cleanup
+
+### `Remove-PlatformLandingZone` deletes far more than the landing zone (source)
+The accelerator's docs suggest this command for cleanup. Its help says that, by default, it deletes **all resource groups** in the subscriptions it processes, not only the ones the accelerator created. It also resets Defender for Cloud plans to the Free tier. With one shared subscription, that includes every unrelated workload.
+
+- In a dedicated, empty test setup it does its job. Use `-PlanMode` first and read the list.
+- In any subscription with other resources, prefer deleting named items. List what the deployment created, check for locks and dependencies, and let the user run or approve each deletion.
+- If they still want the command, they need `-ResourceGroupsToRetainNamePatterns` and `-SkipDefenderPlanReset`, and a reviewed plan.
+
+A safe manual order: test resources, then move subscriptions out, then child management groups before parents, then logging resources, custom roles and leftover role assignments.
+
 ## Platform
 
 ### Saved queries fail in the workspace (observed)

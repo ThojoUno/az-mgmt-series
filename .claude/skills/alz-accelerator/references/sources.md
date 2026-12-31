@@ -10,6 +10,9 @@ Checked on December 30, 2026. Check them again before relying on a detail.
 | GitHub setup, and public repos on free organizations | [GitHub](https://azure.github.io/Azure-Landing-Zones/accelerator/1_prerequisites/github/) |
 | Running the bootstrap | [Phase 2: bootstrap](https://azure.github.io/Azure-Landing-Zones/accelerator/2_bootstrap/) |
 | Turning Defender plans on or off | [Defender options](https://azure.github.io/Azure-Landing-Zones/accelerator/starter-bicep/options/defender/) |
+| Cleanup command and its options | [Cleanup](https://azure.github.io/Azure-Landing-Zones/accelerator/faq/cleanup/) |
+| Deleting what templates no longer contain | [Deployment stacks](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deployment-stacks) |
+| What-if results and their limits | [What-if](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deploy-what-if) |
 | Accelerator code and example settings | [alz-bicep-accelerator](https://github.com/Azure/alz-bicep-accelerator) |
 | Bootstrap code | [accelerator-bootstrap-modules](https://github.com/Azure/accelerator-bootstrap-modules) |
 | Hosted jobs and free minutes | [Azure DevOps parallel jobs](https://learn.microsoft.com/en-us/azure/devops/pipelines/licensing/concurrent-jobs) |

@@ -18,13 +18,14 @@ Compare the result with the plan: assignments per scope, and the ones left out o
 - The workspace has the intended retention and daily cap.
 - The agent identity and three data collection rules exist: VM insights, change tracking and Defender for SQL. None of them collects general Windows event logs or syslog.
 - Pipelines have an approval step before they apply.
+- The subscription's activity log goes to the new workspace. Policy sets this up, and in one deployment it took more than an hour to appear, so recheck before calling it a failure.
 
 ## Prove that monitoring works (creates resources, ask first)
 
-A new VM with no agent is the real test. In one trial, policy alone connected a Linux VM in about 11 minutes and a Windows VM in about 17. Treat those as examples, not limits.
+A new VM with no agent is the real test. In our tests, policy alone connected two Linux VMs in about 11 and 12 minutes, and a Windows VM in about 17. Treat those as examples, not limits.
 
 1. Show the what-if and cost, and get approval.
-2. Watch for the identity, rule associations, agent extension and then a heartbeat in the workspace.
+2. Watch for the identity, rule associations, agent extension and then a heartbeat in the workspace. Check for performance data in `InsightsMetrics` too, because a heartbeat alone doesn't prove that the rules work. Trust the data over the extension status, which can stay at "Creating" for several minutes after data arrives.
 3. Agree on cleanup. Deallocating a VM stops compute charges, but disks, public IPs and NAT gateways still cost money.
 
 ## Reading compliance

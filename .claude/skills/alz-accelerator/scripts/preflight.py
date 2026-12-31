@@ -78,7 +78,8 @@ def check_config(folder, draft=False):
     if len(subs) > len({v.lower() for v in subs.values()}):
         if moves:
             add("FAIL", "One subscription has several roles, and subscription moves are on (the default). "
-                        "Set move_subscriptions_to_target_management_group to false.")
+                        "Set move_subscriptions_to_target_management_group to false, then move the "
+                        "subscription under the new root group yourself before running a pipeline.")
         add("WARN", "One subscription has several roles, so the generated files will place it in more than "
                     "one group. Run this with --repo before any deployment.")
     elif moves:
