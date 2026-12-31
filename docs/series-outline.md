@@ -153,7 +153,7 @@ The merged drafts build their own workspace, rules and policy assignment. Move t
 
 | Episode | Keep | Change |
 |---|---|---|
-| 6 | The agent, rule and association explanation, and the event filter demo | **Reworked on December 30, 2026.** It starts from ALZ's three DCRs and adds one rule for events and syslog. The Linux half is tested, the Windows half isn't |
+| 6 | The agent, rule and association explanation, and the event filter demo | **Reworked on December 30, 2026.** It starts from ALZ's three DCRs and adds one rule for events and syslog. Both the Linux and Windows halves are tested |
 | 7 | Two identities, and remediating existing VMs | Use the `Deploy-VM-Monitoring` assignment that's already there. Assign only the policy for the new rule |
 | 8 | The five checks and `check-vm.sh` | Break VMs that the landing zone onboarded |
 

@@ -56,6 +56,9 @@ Record these over [diagram 1](media/01-missing-association.png), [diagram 2](med
 | 8:00 | Identity, endpoints and network |
 | 9:00 | Wrap |
 
-## Not ready to film
+## Optional: Windows version of clips 1 and 2
 
-- **Windows events:** not tested yet. Don't show event 100 or 999 until they are.
+The script uses Linux. To show Windows instead, or as a Short:
+
+1. Run step 11 of the lab guide in place of shot 8.
+2. Run query 4 in place of query 3. Expect one row: event 100.
