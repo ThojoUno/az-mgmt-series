@@ -1,16 +1,26 @@
 # Episode 6: AMA, DCRs and DCR associations
 
 - [script.md](script.md): full script with screen directions
-- [lab/](lab): the demo environment in Bicep
+- [lab/](lab): two test VMs, and the rule that adds events and syslog, in Bicep
 - [queries/demo.kql](queries/demo.kql): queries used on screen
 - [media/](media): diagrams as SVG sources and PNG exports, and the thumbnail
 - [description.md](description.md): video description, ready to paste
 
+## Before you start
+
+This lab builds on episodes 4 and 5. You need:
+
+- A subscription in **Landing zones > Online**, so its policies add the agent and the standard rules to new VMs.
+- The landing zone's shared workspace, and its resource ID.
+- Owner or Contributor on the subscription, and permission to link rules to the workspace.
+
+**It costs money while it runs, so delete it the same day.** The lab creates two small VMs with no inbound access, and a NAT gateway for outbound traffic. Stopping the VMs doesn't stop the charges for the NAT gateway, public IP and disks.
+
+**What has been tested:** the Linux steps, on December 30, 2026, with one VM. The Windows event steps haven't been run yet.
+
 ## Run the lab
 
-You need Owner or Contributor on a test subscription. The lab creates two small VMs with no inbound access, a NAT gateway for outbound traffic, a workspace and three data collection rules. **It costs money while it runs, so delete it the same day.**
-
-Use one terminal for all of these steps. The second deployment must send the same password as the first.
+Commands use `eastus`. Use your workspace's region if it's different. Before each deployment, run the same command with `what-if` instead of `create` and check the result.
 
 1. Set a throwaway password. You never need to type it again:
 
@@ -18,44 +28,79 @@ Use one terminal for all of these steps. The second deployment must send the sam
    export LAB_ADMIN_PASSWORD="$(openssl rand -base64 24)aA1!"
    ```
 
-2. Deploy the VMs, agents and rules, with nothing connected yet:
+2. Create the VMs. They have no agent and no rules:
 
    ```bash
-   az deployment sub create --name ep06 --location eastus --parameters lab/main.bicepparam
+   az deployment sub create --name ep06-vms --location eastus --parameters lab/main.bicepparam
    ```
 
-3. Check which rules the Windows agent has downloaded:
+3. Wait for policy to connect them. In our tests, that took about 12 minutes on Linux and 17 on Windows. Run the first query in [queries/demo.kql](queries/demo.kql) until both VMs have a heartbeat. If the extension still says "Creating", trust the heartbeat.
+
+4. Copy the settings file, then set `workspaceResourceId` in the copy. Git ignores it, so your IDs stay private:
 
    ```bash
-   az vm run-command invoke -g rg-ep06-ama-dcr -n vm-ep06-win --command-id RunPowerShellScript --query "value[0].message" -o tsv --scripts "Get-ChildItem 'C:\WindowsAzure\Resources\AMADataStore.*\mcs\configchunks\*' -ErrorAction SilentlyContinue | Format-Table Name, Length, LastWriteTime"
+   cp lab/events-rule.bicepparam lab/events-rule.local.bicepparam
    ```
 
-   Expect no files, because nothing links the VM to a rule yet. This result hasn't been confirmed in a deployed lab.
-
-4. Connect the machines to the rules:
+5. Create the new rule without linking it to anything:
 
    ```bash
-   ASSOCIATE_RULES=true az deployment sub create --name ep06 --location eastus --parameters lab/main.bicepparam
+   az deployment sub create --name ep06-rule --location eastus --parameters lab/events-rule.local.bicepparam
    ```
 
-5. Wait about five minutes, then run the command from step 3 again. Expect files in the list this time. If there are none, wait and retry before troubleshooting.
-
-6. Create test events:
+6. Write a message to the Linux VM's own log. Run Command took from 20 seconds to more than 5 minutes in our tests:
 
    ```bash
-   az vm run-command invoke -g rg-ep06-ama-dcr -n vm-ep06-win --command-id RunPowerShellScript --scripts "eventcreate /L APPLICATION /SO EP06 /T ERROR /ID 100 /D 'EP06 keep me'; eventcreate /L APPLICATION /SO EP06 /T ERROR /ID 999 /D 'EP06 drop me'"
+   az vm run-command invoke -g rg-ep06-ama-dcr -n vm-ep06-linux --command-id RunShellScript --query "value[0].message" -o tsv --scripts "logger -p user.err 'EP06 before the rule'; grep EP06 /var/log/syslog | tail -n 1"
    ```
+
+7. Wait five minutes, then run the second query. Expect heartbeats and performance data, and 0 rows in `Syslog`.
+
+8. Link the VMs to the rule:
 
    ```bash
-   az vm run-command invoke -g rg-ep06-ama-dcr -n vm-ep06-linux --command-id RunShellScript --scripts "logger -p user.err 'EP06 hello from Linux'"
+   ASSOCIATE_RULE=true az deployment sub create --name ep06-rule --location eastus --parameters lab/events-rule.local.bicepparam
    ```
 
-7. Run the queries in [queries/demo.kql](queries/demo.kql) against the `log-ep06` workspace.
-
-8. Clean up:
+9. Check that the Linux agent has the rule. Repeat until you see `10-azuremonitoragent-omfwd.conf`, which turns on syslog forwarding:
 
    ```bash
-   az group delete --name rg-ep06-ama-dcr
+   az vm run-command invoke -g rg-ep06-ama-dcr -n vm-ep06-linux --command-id RunShellScript --query "value[0].message" -o tsv --scripts "ls /etc/rsyslog.d; ls /etc/opt/microsoft/azuremonitoragent/config-cache/configchunks"
    ```
 
-To disconnect a machine again, delete its association. Redeploying with `ASSOCIATE_RULES=false` leaves existing associations in place.
+10. Send three messages. The rule should keep only the first:
+
+    ```bash
+    az vm run-command invoke -g rg-ep06-ama-dcr -n vm-ep06-linux --command-id RunShellScript --query "value[0].message" -o tsv --scripts "logger -p user.err 'EP06 keep me'; logger -p user.err 'EP06 drop me'; logger -p user.info 'EP06 too quiet'; grep EP06 /var/log/syslog | tail -n 3"
+    ```
+
+11. Create two Windows events. The rule should keep 100 and drop 999. **Not tested yet:**
+
+    ```bash
+    az vm run-command invoke -g rg-ep06-ama-dcr -n vm-ep06-win --command-id RunPowerShellScript --scripts "eventcreate /L APPLICATION /SO EP06 /T ERROR /ID 100 /D 'EP06 keep me'; eventcreate /L APPLICATION /SO EP06 /T ERROR /ID 999 /D 'EP06 drop me'"
+    ```
+
+12. Wait five minutes, then run queries 3 and 4.
+
+| Message | Expected | Why |
+|---|---|---|
+| `EP06 before the rule` | Missing | Nothing asked for syslog yet |
+| `EP06 keep me` | Arrives | An error, and no filter matches it |
+| `EP06 drop me` | Missing | The rule's `transformKql` filter drops it |
+| `EP06 too quiet` | Missing | It's an info message, and the rule collects warning and above |
+
+## Clean up
+
+Delete the VMs first, which also removes their links to the rule. Then delete the rule. The landing zone and its workspace stay:
+
+```bash
+az group delete --name rg-ep06-ama-dcr
+```
+
+```bash
+az group delete --name rg-ep06-events-rule
+```
+
+Data already in the workspace stays until its retention period ends.
+
+To disconnect a VM without deleting it, delete its `dcra-ep06-events` association. Redeploying with `ASSOCIATE_RULE=false` leaves existing associations in place.

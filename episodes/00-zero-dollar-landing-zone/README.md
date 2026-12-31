@@ -183,6 +183,6 @@ If you opened a new terminal, set `SUB_ID` again, and set `OLD_MG` to the group 
 
 ## Use it for real
 
-- This is a small model of a landing zone, not a replacement for [Azure landing zones](https://aka.ms/alz). For the real one, use the accelerator. Microsoft lists its Terraform **management only** scenario at $0.00 a month in fixed costs, before log ingestion.
+- This is a small model of a landing zone, not a replacement for [Azure landing zones](https://aka.ms/alz). For the real one, use the accelerator. Microsoft lists its Terraform **management only** scenario at $0.00 a month in fixed costs, before log ingestion. This series uses the Bicep one, with `network_type: "none"`.
 - "Only free types" suits a sandbox or a training subscription. For real workloads, use the same policy with the types your teams need.
 - A budget and a daily cap both react late. Neither is a hard limit.

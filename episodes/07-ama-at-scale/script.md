@@ -153,7 +153,7 @@ So today, open Policy, find your monitoring assignment, and look at the non-comp
 
 And if the agent is there, the rule is there, policy is green, and there's still no data, watch the silent VM video. It finds the break in five checks.
 
-Next time, we go back to the very beginning: an empty tenant, and the landing zone that all of this sits on.
+Next time: alerts. The data is arriving, so let's get told when something breaks, with Azure Monitor Baseline Alerts.
 
 ---
 

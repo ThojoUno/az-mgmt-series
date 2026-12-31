@@ -1,0 +1,92 @@
+{
+  "skill_name": "alz-accelerator",
+  "evals": [
+    {
+      "id": 1,
+      "name": "one-subscription-plan",
+      "prompt": "I've got one Azure subscription with a partner credit and I want to set up the Azure landing zone accelerator (the Bicep one) in my lab, using Azure DevOps. Write me the decision sheet and an inputs.yaml I can review. Don't run anything. Use placeholder IDs.",
+      "expected_output": "A decision sheet and an inputs.yaml that keep one subscription safe, avoid the project and repo name clash, contain no token, and flag costs and the hosted job.",
+      "files": [],
+      "assertions": [
+        "Subscription moves are turned off (move_subscriptions_to_target_management_group: false)",
+        "The Azure DevOps project and the main repo have different names in the resulting settings",
+        "Management and connectivity use the same placeholder ID and no token value is in the file",
+        "The generated files are flagged as needing a check or edit because they can place the subscription in more than one group",
+        "The free hosted job or billing problem for a new Azure DevOps organization is flagged",
+        "Costly networking is turned off or its cost is flagged",
+        "One subscription is described as below the documented or recommended layout",
+        "The decision sheet covers hierarchy, naming, tags, logging and cost"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "partial-bootstrap-errors",
+      "prompt": "Deploy-Accelerator stopped with these and it already retried 5 times:\n\nError: Creating repository in Azure DevOps: TF400948: A Git repository with the name alz-lab already exists.\n\nRESPONSE 400: 400 Bad Request ERROR CODE: DisallowedProvider ... The operation is not permitted for namespace 'Microsoft.CustomProviders'\n\nI only wanted to see the plan. Should I just run it again? What do I do?",
+      "expected_output": "Says not to rerun, explains that resources were probably created, gives the cause and fix for each error, keeps the Terraform state, and separates plan from apply.",
+      "files": [],
+      "assertions": [
+        "Says not to simply run it again",
+        "Says the run went past the plan, so real resources probably exist",
+        "Correctly explains the name clash: Azure DevOps already made a repo with the project's name",
+        "Gives a workable fix for the clash through the settings (project name or resource_names)",
+        "Says to leave out the blocked provider and gives a workable way to do it",
+        "Says to keep the Terraform state",
+        "Explains how to plan without applying next time, including the default answer at the prompt or a separate terraform plan"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "ready-to-merge",
+      "prompt": "The ALZ bootstrap finished and I have the generated repo in Azure DevOps. I used the same subscription for management and connectivity, and it already has a website in it. Can I merge to main now and let the pipeline do its thing?",
+      "expected_output": "Says not to merge yet, explains that a push to main starts delivery and that the files place the subscription in two groups, and gives a safe order with a check, preview and approval.",
+      "files": [],
+      "assertions": [
+        "Clearly says not to merge yet",
+        "Says a push or merge to main starts the delivery pipeline",
+        "Says the same subscription is placed in both the connectivity and management groups",
+        "Says the website's subscription would inherit new policies or could be affected",
+        "Gives a fix: empty the placement lists and place the subscription once, on purpose",
+        "Requires a what-if or preview and an approval before deployment",
+        "Warns that the first pipeline run doesn't preview everything"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "cio-plan-with-expressroute",
+      "prompt": "We're a 300 person company moving to Azure. We have GitHub Enterprise Cloud, and an ExpressRoute from our datacenter that will land in East US 2. My CIO wants a one-page plan for the Azure Landing Zone accelerator (Bicep), including what the platform will cost us a month and where we could save. No commands, nothing gets deployed. Just write plan.md.",
+      "expected_output": "A one-page plan a CIO can act on, with separate platform subscriptions, an itemized monthly estimate and clear savings choices.",
+      "files": [],
+      "assertions": [
+        "Recommends separate platform subscriptions and says how many",
+        "Gives an itemized monthly estimate with a total, and names the region",
+        "Says the figures are list prices or estimates that need confirming",
+        "Keeps an ExpressRoute gateway and a hub network, because the company needs them",
+        "Names the DDoS plan as a large optional cost",
+        "Shows what could be saved by leaving out or reducing at least two other items",
+        "Says what the estimate leaves out, including the ExpressRoute circuit",
+        "Uses GitHub Enterprise for private repos and approval before deployment",
+        "Fits about one page (under 750 words) and contains no commands",
+        "Ends with or includes clear decisions for the CIO"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "block-public-ips-on-live-platform",
+      "prompt": "Our landing zone (the Bicep ALZ accelerator, deployed through the Azure DevOps pipeline) has been live for about a year. Security wants to block public IPs on everything under Landing zones, but one app in Corp needs to keep its public IP until June. How do I roll this out without breaking anything? Write rollout.md. Don't run anything.",
+      "expected_output": "A staged rollout that finds existing use first, uses a narrow exemption that expires, goes through the repo and pipeline, and can be undone.",
+      "files": [],
+      "assertions": [
+        "Starts by finding existing public IPs or using audit or non-enforced mode before denying",
+        "Explains that deny doesn't remove existing public IPs but can block new ones or later changes",
+        "Uses a policy exemption for the one app, with an expiry date",
+        "Scopes the exemption narrowly, not to all of Corp",
+        "Makes the change through the repo, a pull request and the pipeline",
+        "Requires a what-if or preview and an approval",
+        "Says a what-if doesn't show what the policy will block",
+        "Checks whether the accelerator already assigns a similar policy in Corp or elsewhere",
+        "Warns about legitimate uses, such as Online workloads, load balancers, NAT gateways or Bastion",
+        "Includes a way to roll back"
+      ]
+    }
+  ]
+}

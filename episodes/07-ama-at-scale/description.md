@@ -5,7 +5,7 @@ Before you publish:
 - Replace the chapter times. These are the planned times from the script, not the edited video.
 - Check the text against the deployed lab. The script's [Check before recording](script.md#check-before-recording) list isn't done yet.
 - Open the repo links while signed out.
-- Release order: this is the fourth video. Add links to the episode 6 and 8 videos.
+- Release order: this comes after episode 6. Add links to the episode 6 and 8 videos.
 
 ## Title
 
