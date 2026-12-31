@@ -94,7 +94,7 @@ Use the level first. Filtering isn't always free: if a filter drops more than ha
 
 ## 7:15 Why small rules
 
-> **Screen:** the VM's three rules in a list.
+> **Screen:** the VM's three rules in a list, then [diagram 3](media/03-three-rules.png). The landing zone's two rules in gray, ours in blue.
 
 This VM now follows three rules: two from the landing zone, and ours. That's three associations. Each one is one machine, one rule.
 
@@ -137,7 +137,6 @@ I linked this VM by hand. For two hundred, you wouldn't. Next time, policy links
 
 **Still to do:**
 
-- [ ] Redraw or drop [diagram 3](media/03-many-to-many.png). It shows separate Windows, performance and syslog rules, which the lab no longer has
 - [ ] Film clips 1 and 2 again at full size
 - [ ] Recheck the ALZ library in the week you record
 
