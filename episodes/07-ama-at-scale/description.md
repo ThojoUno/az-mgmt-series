@@ -5,11 +5,11 @@ Before you publish:
 - Replace the chapter times. These are the planned times from the script, not the edited video.
 - Check the text against the deployed lab. The script's [Check before recording](script.md#check-before-recording) list isn't done yet.
 - Open the repo links while signed out.
-- Add a link to the episode 6 video.
+- Release order: this comes after episode 6. Add links to the episode 6 and 8 videos.
 
 ## Title
 
-Two Azure VMs, One Policy. Only One Is Monitored.
+Onboard Azure VMs to Azure Monitor with Azure Policy
 
 ## Description
 

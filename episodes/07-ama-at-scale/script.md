@@ -1,4 +1,4 @@
-# Two Azure VMs, One Policy. Only One Is Monitored.
+# Onboard Azure VMs to Azure Monitor with Azure Policy
 
 **Length:** about 11 minutes
 **Problem it solves:** installing the agent and connecting rules by hand doesn't scale, and assigning a policy doesn't fix the VMs you already have.
@@ -151,14 +151,16 @@ New VMs: policy handles them. Existing VMs: remediate, identity first. And check
 
 So today, open Policy, find your monitoring assignment, and look at the non-compliant list. Those VMs aren't waiting for policy. They're waiting for you.
 
-Next time: the agent is there, the rule is there, policy is green, and there's still no data. We'll work out why.
+And if the agent is there, the rule is there, policy is green, and there's still no data, watch the silent VM video. It finds the break in five checks.
+
+Next time: alerts. The data is arriving, so let's get told when something breaks, with Azure Monitor Baseline Alerts.
 
 ---
 
 ## Title and thumbnail
 
-- **Title:** Two Azure VMs, One Policy. Only One Is Monitored.
-- **Alternative for search:** Deploy Azure Monitor Agent at Scale with Azure Policy and Remediation
+- **Title:** Onboard Azure VMs to Azure Monitor with Azure Policy
+- **Alternative:** Two Azure VMs, One Policy. Only One Is Monitored.
 - **Thumbnail:** [thumbnail.png](media/thumbnail.png). "One policy. One silent VM." above a monitored new VM and a silent old one
 - **Short:** "Compliant doesn't mean reporting", cut from 8:20
 

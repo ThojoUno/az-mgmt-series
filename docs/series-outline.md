@@ -1,6 +1,6 @@
 # Empty Tenant to Managed Landing Zone
 
-Working outline. The Azure Landing Zones (ALZ) accelerator is the foundation, and every later episode adds one layer to it. Azure Monitor Baseline Alerts (AMBA) is the top layer.
+Working outline. The Azure Landing Zones (ALZ) accelerator is the foundation, and every later episode adds one layer to it. Azure Monitor Baseline Alerts (AMBA) is the top layer. **Release order: 8, 9, then 1 to 7,** then the rest in order. Episode numbers don't change.
 
 | # | Episode | Layer | Viewer ends up with |
 |---|---|---|---|
@@ -23,8 +23,9 @@ Working outline. The Azure Landing Zones (ALZ) accelerator is the foundation, an
 
 ## Order
 
-- **Build and record 2 to 11 in order.** Each lab starts from the environment the previous episode left behind.
-- **Record episode 1 after episode 11, and publish it first.** It shows the finished environment.
+- **Episodes 8 and 9 come first.** Their labs work without the landing zone, so they test demand early.
+- **Build and record the rest of 2 to 11 in order.** Each lab starts from the environment the previous episode left behind. Episode 6 needs the landing zone from episodes 3 to 5.
+- **Record episode 1 after episode 11, and publish it before episode 2.** It shows the finished environment.
 - **The bonus episode follows episode 5** and isn't needed for any later episode.
 - **Each episode still solves one problem.** Open with that problem, then recap the platform in a sentence or two for viewers who arrive from search.
 
@@ -162,7 +163,7 @@ The merged drafts build their own workspace, rules and policy assignment. Move t
 5. **Deploy safely:** `DoNotEnforce`, review compliance, then `Default`.
 6. **Prove it:** create a VM and watch policy attach it, then remediate an existing VM.
 7. **Break it:** cause a failed patch run and show the alert arriving.
-8. **Lead into AMBA:** why v1's alert processing rule would have caught every AMBA alert too.
+8. **Set up AMBA for later:** why v1's alert processing rule would have caught every AMBA alert too.
 
 **Demo needs:** a test tenant, one Windows VM, one Linux VM, one Arc server, and a patch run completed before recording.
 

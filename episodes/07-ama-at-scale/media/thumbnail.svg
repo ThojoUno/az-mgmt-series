@@ -24,9 +24,8 @@
 <path d="M936 1044H1128" stroke="#6CBCFF" stroke-opacity=".6" stroke-width="4.5" stroke-linecap="round"/><circle cx="1128" cy="1044" r="6.8" fill="#6CBCFF"/>
 <path d="M1200 1044H1440" stroke="#6CBCFF" stroke-opacity=".6" stroke-width="4.5" stroke-linecap="round"/><circle cx="1440" cy="1044" r="6.8" fill="#6CBCFF"/>
 <text x="86" y="172" font-size="124" font-weight="800" fill="#F4F6F8" text-anchor="start" letter-spacing="-4.96" stroke="#16202B" stroke-width="16" stroke-linejoin="round" paint-order="stroke">One policy. One silent VM.</text>
-<text x="80" y="534" font-size="300" font-weight="800" fill="#FFA04D" text-anchor="start" letter-spacing="0.00">7</text>
-<text x="90" y="645" font-size="50" font-weight="700" fill="#BCC4CC" text-anchor="start" letter-spacing="-0.50" stroke="#16202B" stroke-width="16" stroke-linejoin="round" paint-order="stroke">VMs that onboard</text>
-<text x="90" y="705" font-size="50" font-weight="700" fill="#BCC4CC" text-anchor="start" letter-spacing="-0.50" stroke="#16202B" stroke-width="16" stroke-linejoin="round" paint-order="stroke">themselves</text>
+<text x="90" y="381" font-size="50" font-weight="700" fill="#BCC4CC" text-anchor="start" letter-spacing="-0.50" stroke="#16202B" stroke-width="16" stroke-linejoin="round" paint-order="stroke">VMs that onboard</text>
+<text x="90" y="441" font-size="50" font-weight="700" fill="#BCC4CC" text-anchor="start" letter-spacing="-0.50" stroke="#16202B" stroke-width="16" stroke-linejoin="round" paint-order="stroke">themselves</text>
 <path d="M1240 405V490M900 560V490H1240" fill="none" stroke="#9AA5B0" stroke-width="7"/>
 <path d="M1240 490H1580V560" fill="none" stroke="#9AA5B0" stroke-width="7" stroke-dasharray="12 10"/>
 <rect x="935" y="265" width="610" height="145" rx="7" fill="#F4F6F8" stroke="none" stroke-width="3"/>

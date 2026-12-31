@@ -1,4 +1,4 @@
-# Your Azure VM Agent Is Installed. So Where's the Data?
+# Azure Monitor Agent Explained: DCRs and Associations
 
 **Length:** about 10 minutes
 **Promise:** by the end, you can look at any VM and say what it collects, where it goes, and why something might be missing.
@@ -34,7 +34,7 @@ One thing to clear up: your data does not flow *through* the rule. The agent dow
 
 > **Screen:** the VM's rules, then each landing zone rule's data sources: `dcr-vmi`, `dcr-ct` and `dcr-mdfcsql`.
 
-I didn't install that agent. In the last two episodes we deployed the landing zone, and its policies did it. They added the agent, gave it an identity, and linked this VM to two rules.
+I didn't install that agent. Earlier in this series we deployed the landing zone, and its policies did it. They added the agent, gave it an identity, and linked this VM to two rules.
 
 So what do those rules collect? The first one collects performance for VM insights. The second one tracks changes, like new software. There's a third rule for Defender for SQL, and this VM doesn't use it.
 
@@ -110,7 +110,7 @@ That's why I keep rules small. I added logs without editing anything the landing
 
 ## 9:00 Wrap
 
-Agent, rule, association. If something is missing, ask three questions. Is the agent installed? Does any rule ask for this data? Is there a line between them?
+Agent, rule, association. If something is missing, ask three questions. Is the agent installed? Does any rule ask for this data? Is there a line between them? If all three are fine and it's still missing, the silent VM video has the full set of checks.
 
 I linked this VM by hand. For two hundred, you wouldn't. Next time, policy links our rule the same way it links the landing zone's.
 
@@ -118,11 +118,11 @@ I linked this VM by hand. For two hundred, you wouldn't. Next time, policy links
 
 ## Title and thumbnail
 
-- **Title:** Your Azure VM Agent Is Installed. So Where's the Data?
-- **Alternative for search:** Azure Data Collection Rules Explained: AMA, DCR and DCR Associations
+- **Title:** Azure Monitor Agent Explained: DCRs and Associations
+- **Alternative:** Your Azure VM Agent Is Installed. So Where's the Data?
 - **Thumbnail:** [thumbnail.png](media/thumbnail.png). "Agent installed. No data." above a VM and a DCR with the association missing
 - **Short:** "EP06 drop me" being dropped, as "Cut your Log Analytics bill with one line". Mention the 50% rule
-- **Review the title and thumbnail:** they were made for the first version, where the workspace was empty. Now heartbeats and performance arrive, and only the logs are missing
+- **Review the thumbnail:** it was made for the first version, where the workspace was empty. Now heartbeats and performance arrive, and only the logs are missing
 
 ## Check before recording
 
