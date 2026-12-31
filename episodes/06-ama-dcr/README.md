@@ -16,7 +16,7 @@ This lab builds on episodes 4 and 5. You need:
 
 **It costs money while it runs, so delete it the same day.** The lab creates two small VMs with no inbound access, and a NAT gateway for outbound traffic. Stopping the VMs doesn't stop the charges for the NAT gateway, public IP and disks.
 
-**What has been tested:** the Linux steps, on December 30, 2026, with one VM. The Windows event steps haven't been run yet.
+**What has been tested:** the Linux and Windows steps, on December 30, 2026, with one VM of each connected by landing zone policy. The VMs had the same settings as this lab, but this exact two-VM deployment has only had a what-if.
 
 ## Run the lab
 
@@ -34,7 +34,7 @@ Commands use `eastus`. Use your workspace's region if it's different. Before eac
    az deployment sub create --name ep06-vms --location eastus --parameters lab/main.bicepparam
    ```
 
-3. Wait for policy to connect them. In our tests, that took about 12 minutes on Linux and 17 on Windows. Run the first query in [queries/demo.kql](queries/demo.kql) until both VMs have a heartbeat. If the extension still says "Creating", trust the heartbeat.
+3. Wait for policy to connect them. In our tests, that took about 12 minutes on Linux and 14 to 17 on Windows. Run the first query in [queries/demo.kql](queries/demo.kql) until both VMs have a heartbeat. If the extension still says "Creating", trust the heartbeat.
 
 4. Copy the settings file, then set `workspaceResourceId` in the copy. Git ignores it, so your IDs stay private:
 
@@ -74,10 +74,10 @@ Commands use `eastus`. Use your workspace's region if it's different. Before eac
     az vm run-command invoke -g rg-ep06-ama-dcr -n vm-ep06-linux --command-id RunShellScript --query "value[0].message" -o tsv --scripts "logger -p user.err 'EP06 keep me'; logger -p user.err 'EP06 drop me'; logger -p user.info 'EP06 too quiet'; grep EP06 /var/log/syslog | tail -n 3"
     ```
 
-11. Create two Windows events. The rule should keep 100 and drop 999. **Not tested yet:**
+11. Create three Windows events. The rule should keep only 100:
 
     ```bash
-    az vm run-command invoke -g rg-ep06-ama-dcr -n vm-ep06-win --command-id RunPowerShellScript --scripts "eventcreate /L APPLICATION /SO EP06 /T ERROR /ID 100 /D 'EP06 keep me'; eventcreate /L APPLICATION /SO EP06 /T ERROR /ID 999 /D 'EP06 drop me'"
+    az vm run-command invoke -g rg-ep06-ama-dcr -n vm-ep06-win --command-id RunPowerShellScript --scripts "eventcreate /L APPLICATION /SO EP06 /T ERROR /ID 100 /D 'EP06 keep me'; eventcreate /L APPLICATION /SO EP06 /T ERROR /ID 999 /D 'EP06 drop me'; eventcreate /L APPLICATION /SO EP06 /T INFORMATION /ID 101 /D 'EP06 too quiet'"
     ```
 
 12. Wait five minutes, then run queries 3 and 4.

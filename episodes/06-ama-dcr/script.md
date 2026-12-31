@@ -2,7 +2,7 @@
 
 **Length:** about 10 minutes
 **Promise:** by the end, you can look at any VM and say what it collects, where it goes, and why something might be missing.
-**Status:** draft. The Linux demo worked on a landing zone on December 30, 2026. The Windows events haven't been tested. See [Check before recording](#check-before-recording).
+**Status:** draft. The Linux and Windows demos worked on a landing zone on December 30, 2026. See [Check before recording](#check-before-recording).
 
 ## 0:00 Hook
 
@@ -126,17 +126,17 @@ I linked this VM by hand. For two hundred, you wouldn't. Next time, policy links
 
 ## Check before recording
 
-**Tested on December 30, 2026**, with one Linux VM that landing zone policy had connected:
+**Tested on December 30, 2026**, with one Linux and one Windows VM that landing zone policy had connected:
 
 - [x] A message logged before the link never reached the workspace, while heartbeats did
 - [x] The agent turned on syslog forwarding by itself, about 3 minutes after the link (one measurement)
 - [x] "EP06 keep me" arrived in all three runs, after 34 seconds, 52 seconds and 3 minutes
 - [x] "EP06 drop me" never arrived, and neither did an info-level message
+- [x] Windows gave the same result: only event 100 arrived, after just under 3 minutes. An event logged before the link, event 999 and an information event didn't
 - [x] Run Command took from 20 seconds to more than 5 minutes, so cut the wait
 
 **Still to do:**
 
-- [ ] Windows: event 100 arrives and event 999 doesn't
 - [ ] Redraw or drop [diagram 3](media/03-many-to-many.png). It shows separate Windows, performance and syslog rules, which the lab no longer has
 - [ ] Film clips 1 and 2 again at full size
 - [ ] Recheck the ALZ library in the week you record
