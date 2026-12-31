@@ -76,7 +76,7 @@ Here's the whole fix. An association sits on the VM and points at a rule. That's
 
 > **Screen:** cut. Run Command output showing `10-azuremonitoragent-omfwd.conf` in `/etc/rsyslog.d`.
 
-The agent picks up its rules on its own schedule, so give it a few minutes. When this file appears, the agent has turned on syslog forwarding by itself.
+The agent picks up its rules on its own schedule. Here it took about three minutes. When this file appears, the agent has turned on syslog forwarding by itself.
 
 > **Screen:** clip 1. Paste the two messages, cut the wait, then show both in the machine's log.
 
@@ -129,7 +129,7 @@ I linked this VM by hand. For two hundred, you wouldn't. Next time, policy links
 **Tested on December 30, 2026**, with one Linux VM that landing zone policy had connected:
 
 - [x] A message logged before the link never reached the workspace, while heartbeats did
-- [x] The agent turned on syslog forwarding by itself after the link
+- [x] The agent turned on syslog forwarding by itself, about 3 minutes after the link (one measurement)
 - [x] "EP06 keep me" arrived in all three runs, after 34 seconds, 52 seconds and 3 minutes
 - [x] "EP06 drop me" never arrived, and neither did an info-level message
 - [x] Run Command took from 20 seconds to more than 5 minutes, so cut the wait
@@ -137,7 +137,6 @@ I linked this VM by hand. For two hundred, you wouldn't. Next time, policy links
 **Still to do:**
 
 - [ ] Windows: event 100 arrives and event 999 doesn't
-- [ ] Measure how long the agent takes to pick up a new rule
 - [ ] Redraw or drop [diagram 3](media/03-many-to-many.png). It shows separate Windows, performance and syslog rules, which the lab no longer has
 - [ ] Film clips 1 and 2 again at full size
 - [ ] Recheck the ALZ library in the week you record
