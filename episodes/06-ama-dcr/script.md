@@ -1,22 +1,24 @@
 # Azure Monitor Agent Explained: DCRs and Associations
 
 **Length:** about 10 minutes
-**Promise:** by the end, you can look at any VM and say what it collects, where it goes, and why it might be sending nothing.
-**Status:** draft. The lab passes a what-if but has not been deployed. See [Check before recording](#check-before-recording).
+**Promise:** by the end, you can look at any VM and say what it collects, where it goes, and why something might be missing.
+**Status:** draft. The Linux demo worked on a landing zone on December 30, 2026. The Windows events haven't been tested. See [Check before recording](#check-before-recording).
 
 ## 0:00 Hook
 
-> **Screen:** VM > Extensions. AzureMonitorWindowsAgent, "Provisioning succeeded". Then Log Analytics, an empty result.
+> **Screen:** VM > Extensions. AzureMonitorLinuxAgent, "Provisioning succeeded". Then query 2: rows for Heartbeat and InsightsMetrics, 0 for Syslog.
 
-The agent is installed. Azure says it succeeded. And there's no data. Nothing at all.
+This VM looks perfectly healthy. The agent is installed. It checks in every minute, and I can see its CPU, memory and disk.
 
-The agent isn't broken. Nobody told it what to do.
+There's also an error in its system log right now. And Azure has no idea.
 
-Azure monitoring for VMs has three parts, and people usually only set up one or two of them. Let's build all three, and leave one out on purpose first.
+The agent isn't broken. Nobody told it to collect logs.
 
 ## 0:40 The three parts
 
 > **Screen:** [diagram 1](media/01-missing-association.png). VM with agent on the left, rule in the middle, workspace on the right. The line from VM to rule is missing.
+
+Azure monitoring for VMs has three parts.
 
 **The agent** runs on the machine. It's the worker. It has no opinions about what to collect.
 
@@ -28,83 +30,89 @@ One thing to clear up: your data does not flow *through* the rule. The agent dow
 
 > **Screen:** [diagram 2](media/02-connected.png). The same layout, with the data arrow going from VM to workspace and a dashed arrow from rule to VM.
 
-## 2:00 Inside a rule
+## 1:50 What your landing zone already gives you
 
-> **Screen:** `lab/modules/rules.bicep`, the Windows events rule.
+> **Screen:** the VM's rules, then each landing zone rule's data sources: `dcr-vmi`, `dcr-ct` and `dcr-mdfcsql`.
+
+I didn't install that agent. Earlier in this series we deployed the landing zone, and its policies did it. They added the agent, gave it an identity, and linked this VM to two rules.
+
+So what do those rules collect? The first one collects performance for VM insights. The second one tracks changes, like new software. There's a third rule for Defender for SQL, and this VM doesn't use it.
+
+**There are no Windows event logs, and no syslog.** If you assumed the landing zone was collecting your logs, go and check.
+
+So we'll add one rule. We won't touch the ones that are there.
+
+## 3:15 Inside the new rule
+
+> **Screen:** `lab/events-rule.bicep`.
 
 Every rule has the same three sections.
 
-**Data sources:** what to collect. Here, System and Application events, warning and above.
+**Data sources:** what to collect. Here, Windows System and Application events, and Linux syslog. Warning and above.
 
-**Destinations:** where it can go. Here, one Log Analytics workspace.
+**Destinations:** where it can go. We use the workspace the landing zone already gave us. We don't need another one.
 
-**Data flows:** which source goes to which destination. This line joins the two.
+**Data flows:** which source goes to which destination.
 
-And there's a bonus: this `transformKql` line. It filters data before it reaches the workspace. This one drops event 999, which is our pretend noisy event. We'll test that in a minute.
+And there's a bonus: this `transformKql` line. It filters data before it's stored. This one drops a message that says "drop me", which is our pretend noise. We'll test that in a minute.
 
 One rule to remember: **the DCR has to be in the same region as its workspace.** Workspaces in two regions means at least two rules.
 
-## 3:30 Many to many
+## 4:30 Demo: the rule exists, and nothing happens
 
-> **Screen:** [diagram 3](media/03-many-to-many.png). Two VMs, three rules, four lines.
+> **Screen:** open `dcr-ep06-events` > Resources. Empty list.
 
-We have two machines and three rules. Performance goes to both. Windows events go to the Windows box. Syslog goes to the Linux box.
+I've deployed the rule, and it has no machines. This is the mistake. Everything looks finished.
 
-Count the lines: four associations. Each one is one machine, one rule.
+> **Screen:** the "before the rule" message in the VM's own syslog. Then query 2, with 0 for Syslog.
 
-That's why I keep rules small. One giant rule for everything means every machine gets everything, and you pay for it. Small rules can be mixed and matched.
+Here's an error on the machine. I waited more than five minutes, and it never reached the workspace. The heartbeats did.
 
-## 4:30 Demo: agent, no association
+## 5:30 Demo: connect it
 
-> **Screen:** terminal. First deployment already finished. Show the resource group.
-
-Everything is here: two VMs, two agents, three rules. Look at the extension: provisioning succeeded.
-
-> **Screen:** open `dcr-ep06-windows-events` > Resources. Empty list.
-
-And here's the problem. The rule has no machines.
-
-> **Screen:** run command on the Windows VM, listing `C:\WindowsAzure\Resources\AMADataStore.*\mcs\configchunks`. The command is step 3 of the [lab guide](README.md#run-the-lab).
-
-You can see it from the machine's side too. This is where the agent keeps the rules it downloads. If this folder is empty or missing, the agent has no instructions. Remember this folder. It's the fastest check there is.
-
-## 6:00 Demo: connect it
-
-> **Screen:** `lab/modules/lab.bicep`, the association resources. Then run the second deployment.
+> **Screen:** `lab/modules/events-association.bicep`. Then run the deployment with `ASSOCIATE_RULE=true`.
 
 Here's the whole fix. An association sits on the VM and points at a rule. That's it.
 
-> **Screen:** cut to finished. The folder now has files. Then the Heartbeat query.
+> **Screen:** cut. Run Command output showing `10-azuremonitoragent-omfwd.conf` in `/etc/rsyslog.d`.
 
-Now the folder has rules in it, and the machines are checking in.
+The agent picks up its rules on its own schedule. Here it took about three minutes. When this file appears, the agent has turned on syslog forwarding by itself.
 
-> **Screen:** run the test event commands, then the Event and Syslog queries.
+> **Screen:** clip 1. Paste the two messages, cut the wait, then show both in the machine's log.
 
-I created two Windows events: 100 and 999. Only 100 arrived. Our filter dropped 999 before it reached the workspace. When someone asks why the Log Analytics bill is so high, this is one of your best tools.
+I'm writing two errors to this machine's own log. One I want to keep, and one is just noise. Run Command can take a few minutes, so I'll skip ahead.
 
-## 7:45 Three things that catch people out
+And both messages are in the log on the machine. Now let's see which one Azure kept.
 
-**Identity.** The agent signs in with a managed identity to fetch its rules. With no identity, it gets no rules. System-assigned is fine for a lab. Microsoft recommends user-assigned for large deployments, and that's what we'll use next episode. Arc servers only support system-assigned.
+> **Screen:** clip 2. Query 3, with only "EP06 keep me".
+
+Just the one. The filter dropped the other before it was stored.
+
+There were two ways to keep noise out here. The log level stops the machine from sending it at all. The filter drops it on the way in. When someone asks why the Log Analytics bill is so high, start with those two.
+
+Use the level first. Filtering isn't always free: if a filter drops more than half of what arrives, Microsoft charges for processing the part above half.
+
+## 7:15 Why small rules
+
+> **Screen:** the VM's three rules in a list.
+
+This VM now follows three rules: two from the landing zone, and ours. That's three associations. Each one is one machine, one rule.
+
+That's why I keep rules small. I added logs without editing anything the landing zone owns, so its next update won't overwrite my work.
+
+## 8:00 Three things that catch people out
+
+**Identity.** The agent signs in with a managed identity to fetch its rules. With no identity, it gets no rules. The landing zone uses one shared, user-assigned identity, which is what Microsoft recommends for large deployments. Arc servers only support system-assigned.
 
 **Endpoints.** You'll see data collection endpoints, or DCEs, in the docs. You often don't need one. You do for Private Link and for a few data sources, such as Windows Firewall logs.
 
 **Network.** The agent needs outbound HTTPS to Azure Monitor. If your firewall inspects TLS, exclude these endpoints.
 
-## 8:45 What your landing zone already does
+## 9:00 Wrap
 
-> **Screen:** the `Deploy-VM-Monitoring` assignment in the ALZ library.
+Agent, rule, association. If something is missing, ask three questions. Is the agent installed? Does any rule ask for this data? Is there a line between them? If all three are fine and it's still missing, the silent VM video has the full set of checks.
 
-If you deployed the Azure landing zone accelerator, it already creates rules and associates your VMs by policy. But look at what those rules collect: performance for VM insights, change tracking, and Defender for SQL.
-
-**There are no Windows event logs, and no syslog.** If you assumed the landing zone was collecting your event logs, go and check.
-
-And one more. That assignment sets `enableProcessesAndDependencies` to true. That setting used to install the Dependency Agent. In the current version of the initiative it does nothing, because Microsoft is retiring that agent and the VM insights Map on June 30, 2028. VMs that got the agent earlier can still have it, and we'll look for those in the next episode.
-
-## 9:45 Wrap
-
-Agent, rule, association. If a VM is quiet, ask three questions. Is the agent installed? Is there a rule? Is there a line between them? If all three are fine and it's still quiet, the silent VM video has the full set of checks.
-
-Doing this by hand for two VMs is fine. For two hundred it isn't. Next time, policy does it for us.
+I linked this VM by hand. For two hundred, you wouldn't. Next time, policy links our rule the same way it links the landing zone's.
 
 ---
 
@@ -113,32 +121,38 @@ Doing this by hand for two VMs is fine. For two hundred it isn't. Next time, pol
 - **Title:** Azure Monitor Agent Explained: DCRs and Associations
 - **Alternative:** Your Azure VM Agent Is Installed. So Where's the Data?
 - **Thumbnail:** [thumbnail.png](media/thumbnail.png). "Agent installed. No data." above a VM and a DCR with the association missing
-- **Short:** the 999 event being dropped, as "Cut your Log Analytics bill with one line"
+- **Short:** "EP06 drop me" being dropped, as "Cut your Log Analytics bill with one line". Mention the 50% rule
+- **Review the thumbnail:** it was made for the first version, where the workspace was empty. Now heartbeats and performance arrive, and only the logs are missing
 
 ## Check before recording
 
-These need the deployed lab. Change the script if any turn out differently.
+**Tested on December 30, 2026**, with one Linux VM that landing zone policy had connected:
 
-- [ ] With no association, `configchunks` is empty or missing on the Windows VM
-- [ ] With no association, there is no Heartbeat. Microsoft's docs imply this but don't say it outright
-- [ ] Event 100 arrives and event 999 doesn't
-- [ ] The Linux test message arrives
-- [ ] How long the first data takes. Microsoft says up to 5 minutes; plan the cut around what you see
-- [ ] Recheck the ALZ library and the retirement date in the week you record
+- [x] A message logged before the link never reached the workspace, while heartbeats did
+- [x] The agent turned on syslog forwarding by itself, about 3 minutes after the link (one measurement)
+- [x] "EP06 keep me" arrived in all three runs, after 34 seconds, 52 seconds and 3 minutes
+- [x] "EP06 drop me" never arrived, and neither did an info-level message
+- [x] Run Command took from 20 seconds to more than 5 minutes, so cut the wait
+
+**Still to do:**
+
+- [ ] Windows: event 100 arrives and event 999 doesn't
+- [ ] Redraw or drop [diagram 3](media/03-many-to-many.png). It shows separate Windows, performance and syslog rules, which the lab no longer has
+- [ ] Film clips 1 and 2 again at full size
+- [ ] Recheck the ALZ library in the week you record
 
 ## Sources
 
-Checked December 22, 2026. The Dependency Agent setting, the `configchunks` folder and the DCR overview were rechecked on December 28, 2026.
+Checked December 22, 2026. The DCR overview was rechecked on December 28, and the syslog, DCR structure and transformation pages on December 30.
 
 | Claim | Source |
 |---|---|
 | Rule and association definitions, many to many, data doesn't flow through the rule | [DCR overview](https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-rule-overview) |
 | Same region as the workspace, up to 5 minutes for first data | [Collect data from VMs](https://learn.microsoft.com/en-us/azure/azure-monitor/vm/data-collection) |
+| Syslog collection, and the forwarding file the agent adds | [Collect Syslog events](https://learn.microsoft.com/en-us/azure/azure-monitor/vm/data-collection-syslog) |
 | Rule sections and `transformKql` | [DCR structure](https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-rule-structure) |
+| Charge when a filter drops more than 50% (waived for Analytics tables when Microsoft Sentinel is enabled) | [Transformations](https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-transformations) |
 | When a DCE is needed | [DCE overview](https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-endpoint-overview) |
 | Managed identity guidance, Arc limitation | [AMA requirements](https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-requirements) |
 | Endpoints and HTTPS inspection | [AMA network configuration](https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-network-configuration) |
-| `configchunks` folder | [Troubleshoot AMA on Windows](https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-troubleshoot-windows-vm) |
-| Dependency Agent and Map retirement | [VM insights Map retirement](https://learn.microsoft.com/en-us/azure/azure-monitor/vm/vminsights-maps-retirement) |
-| `enableProcessesAndDependencies` is deprecated and unused in version 1.3.0; the ALZ assignment follows `1.*.*` | [Initiative definition](https://github.com/Azure/azure-policy/blob/master/built-in-policies/policySetDefinitions/Monitoring/AzureMonitor_VM_AMA_new.json) |
-| What ALZ collects | AVM module `avm/ptn/alz/ama:0.2.0` and [Deploy-VM-Monitoring](https://github.com/Azure/Azure-Landing-Zones-Library/blob/main/platform/alz/policy_assignments/Deploy-VM-Monitoring.alz_policy_assignment.json) |
+| What ALZ collects (also read from the deployed rules) | AVM module `avm/ptn/alz/ama:0.2.0` and [Deploy-VM-Monitoring](https://github.com/Azure/Azure-Landing-Zones-Library/blob/main/platform/alz/policy_assignments/Deploy-VM-Monitoring.alz_policy_assignment.json) |

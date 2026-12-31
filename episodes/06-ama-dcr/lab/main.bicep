@@ -1,15 +1,12 @@
 metadata name = 'Episode 6 lab'
-metadata description = 'Two VMs with the Azure Monitor Agent, three data collection rules, and associations you switch on during the demo.'
+metadata description = 'Two plain VMs. In a landing zone subscription, policy adds the agent, an identity and the standard rules.'
 
 targetScope = 'subscription'
 
-@description('Region for everything in the lab. A data collection rule must be in the same region as its workspace.')
+@description('Region for the VMs. Use the same region as the landing zone workspace.')
 param location string = deployment().location
 
 param resourceGroupName string = 'rg-ep06-ama-dcr'
-
-@description('Start with false: the agent is installed but has nothing to do. Deploy again with true to connect the rules.')
-param associateRules bool = false
 
 param vmSize string = 'Standard_B2as_v2'
 
@@ -32,12 +29,9 @@ module lab 'modules/lab.bicep' = {
   scope: rg
   params: {
     location: location
-    associateRules: associateRules
     vmSize: vmSize
     adminUsername: adminUsername
     adminPassword: adminPassword
     tags: tags
   }
 }
-
-output workspaceId string = lab.outputs.workspaceId
