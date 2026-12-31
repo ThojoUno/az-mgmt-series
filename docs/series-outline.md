@@ -47,9 +47,9 @@ The demo uses one subscription. The accelerator recommends four for the platform
 - Turn off the firewall, VPN and ExpressRoute gateways, Bastion and DDoS plan. The Bicep defaults turn them on, and nothing in this series needs them.
 - Episode 12 onboards a new workload live. It covers creating a new subscription as a walkthrough only.
 
-**Tested on December 30, 2026 (accelerator v2.6.0):** all 16 deployment steps worked from the command line with one subscription. Policy alone connected a new Linux VM and a new Windows VM to the shared workspace, in about 11 and 17 minutes.
+**Tested on December 30, 2026 (accelerator v2.6.0):** the full normal route worked with one subscription: bootstrap, pull request, check, approval and deployment through Azure DevOps. A second pull request then moved the subscription into Online. Policy alone connected a new Linux VM to the shared workspace in about 12 minutes, with heartbeats and performance data. An earlier trial from the command line did the same for a Linux and a Windows VM.
 
-**Not yet proven:** the same deployment through the pipelines, the network settings, and AMBA's own alert rules.
+**Not yet proven:** the pipelines on GitHub, the network settings, and AMBA's own alert rules.
 
 ### Landing zone policies that affect the labs
 
@@ -92,7 +92,9 @@ These episodes document how to install the accelerator. Each one gets a script a
 
 ### Problems to teach
 
-All of these happened in our own runs.
+Most belong to episodes 3 to 5. The last two are for later episodes.
+
+These happened in our own runs, except where noted.
 
 | Episode | Problem | What to show |
 |---|---|---|
@@ -104,12 +106,20 @@ All of these happened in our own runs.
 | 3 | Azure refused to register `Microsoft.CustomProviders` | Leave it out with an override file |
 | 4 | The generated files place one subscription in two groups | Empty both lists, then place it once, last |
 | 4 | Saved queries are blocked in the new workspace | Turn off `forceCmkForQuery` in the template |
+| 4 | The pipeline couldn't find the subscription | Move it under the new root management group first. The pipelines only have access there |
+| 4 | The first check is green, but its what-ifs were skipped | Open the log, then preview from the command line |
+| 4 | A one-line change shows hundreds of modified policies | Check creates and deletes first, then compare with the pull request |
+| 4 | A step failed with a permission error, then passed | Let the pipeline retry. Access to a new management group takes time |
+| 4 | A one-line change took 54 minutes to deploy | Every merge redeploys all 16 steps. Cut the wait in the edit |
 | 5 | The default command-line list hides inherited policies | Query the API, then compare |
+| 5 | A what-if says tags will be removed, but they're still there afterward | A what-if doesn't show what policy adds |
+| 7 | An agent extension says "Creating" while its data is already arriving | Check the workspace, not only the extension status |
+| 13 | The accelerator's cleanup command deletes every resource group in the subscription by default | Read the help and docs on screen. Delete named items instead. We didn't run it |
 
 Work in this order:
 
 1. **Done: trial the templates.** This gave us tested settings, timings and screenshots for episodes 4 and 5. Deploying from the command line isn't the install method to teach.
-2. **In progress: rehearse the bootstrap** in a private Azure DevOps project. The bootstrap works. The pipelines still have to check and deploy the platform.
+2. **Done: rehearse the bootstrap and pipelines** in a private Azure DevOps project. The first deployment took 60 minutes. Placing the subscription through a second pull request took 54.
 3. **Write the episode 2 decision sheet**, using the settings both runs needed.
 4. **Write the three install guides** from what happened in both runs. Show Azure DevOps on screen and explain what differs on GitHub.
 
@@ -127,7 +137,7 @@ The skill is in [.claude/skills/alz-accelerator](../.claude/skills/alz-accelerat
 6. **Improve it live:** add guidance for changing a running platform, then retest the public IP prompt.
 7. **Keep it safe:** it never handles tokens, and it asks before changing anything.
 
-**Test result so far (December 30, 2026, one run per prompt):** 41 of 42 criteria with the skill and 35 without. The two new prompts scored 19 and 18 of 20. Rerun the tests before recording, and don't present these numbers as a benchmark.
+**Test result so far (December 30, 2026, one run per prompt):** 41 of 42 criteria with the skill and 35 without. The two new prompts scored 19 and 18 of 20. The skill has gained pipeline and cleanup guidance since then, which hasn't been tested this way. Rerun the tests before recording, and don't present these numbers as a benchmark.
 
 **Before recording:** test the skill on a second person's setup, and recheck versions, prices and links.
 
