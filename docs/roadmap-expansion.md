@@ -4,8 +4,8 @@
 
 Episodes 1–13 (the core arc: empty tenant → governed, monitored, patched
 landing zone) stay as they are in `series-outline.md`. This document proposes
-three additional tracks the brand needs, to be slotted in *after* episodes
-6–9 are recorded and demand is tested.
+three additional tracks the brand needs, to be slotted in *after* the core arc.
+Episodes 0 and 22 are standalone extras and use none of these numbers.
 
 ## Track A — Observability depth
 
@@ -38,7 +38,7 @@ The differentiator for a Microsoft Managed Service Provider audience.
 
 ## Sequencing notes
 
-1. **Episodes 6–9 first** (existing plan) — they stand alone and test demand.
+1. **Core arc first**, in the release order in [series-outline.md](series-outline.md).
 2. Track A slots naturally after 11: alert tuning leads straight into
    alerting beyond AMBA.
 3. Track B needs test-tenant capacity (an AVD host for 17–18). Check

@@ -5,6 +5,7 @@ Code and notes for a video series that takes an empty Azure tenant to a governed
 | Path | Contents |
 |---|---|
 | [docs/series-outline.md](docs/series-outline.md) | Episode plan |
+| [episodes/00-zero-dollar-landing-zone](episodes/00-zero-dollar-landing-zone/README.md) | How much of a landing zone is free: script and demo lab |
 | [episodes/06-ama-dcr](episodes/06-ama-dcr/README.md) | AMA, DCRs and associations: adding events and syslog to the landing zone's rules. Script and demo lab |
 | [episodes/07-ama-at-scale](episodes/07-ama-at-scale/README.md) | AMA at scale with policy, identity and remediation: script and demo lab |
 | [episodes/08-silent-vm](episodes/08-silent-vm/README.md) | Why a VM isn't reporting: script, broken lab and a check script |

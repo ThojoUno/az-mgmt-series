@@ -1,9 +1,10 @@
 # Empty Tenant to Managed Landing Zone
 
-Working outline. The Azure Landing Zones (ALZ) accelerator is the foundation, and every later episode adds one layer to it. Azure Monitor Baseline Alerts (AMBA) is the top layer. **Release order: 8, 9, then 1 to 7,** then the rest in order. Episode numbers don't change.
+Working outline. The Azure Landing Zones (ALZ) accelerator is the foundation, and every later episode adds one layer to it. Azure Monitor Baseline Alerts (AMBA) is the top layer. **Release order: 8, 9, then 0 to 7,** then the rest in order. Episode numbers don't change.
 
 | # | Episode | Layer | Viewer ends up with |
 |---|---|---|---|
+| 0 | How much of a landing zone can you build for $0? | Standalone | A governed, monitored subscription with no bill |
 | 1 | The finished environment | All | A reason to watch the rest |
 | 2 | Plan your landing zone | Foundation | A one-page decision sheet: hierarchy, subscriptions, naming and tags |
 | 3 | Accelerator prerequisites and bootstrap | Foundation | Identities, repo and pipelines |
@@ -20,7 +21,7 @@ Working outline. The Azure Landing Zones (ALZ) accelerator is the foundation, an
 | 13 | Day 2: upgrades, drift and cost | All | A platform they can maintain |
 | 22 | A free daily report on your VMs | Patching | One private page showing what needs patching |
 
-Episode 22 stands alone and works best after 9. Numbers 14 to 21 are held for the roadmap proposal in pull request 10.
+Episode 22 stands alone and works best after 9. Numbers 14 to 21 are held for the [roadmap proposal](roadmap-expansion.md).
 
 **Later:** aumAccelerator v2 code walkthrough, and Enterprise Policy as Code.
 
@@ -29,6 +30,7 @@ Episode 22 stands alone and works best after 9. Numbers 14 to 21 are held for th
 - **Episodes 8 and 9 come first.** Their labs work without the landing zone, so they test demand early.
 - **Build and record the rest of 2 to 11 in order.** Each lab starts from the environment the previous episode left behind. Episode 6 needs the landing zone from episodes 3 to 5.
 - **Record episode 1 after episode 11, and publish it before episode 2.** It shows the finished environment.
+- **Episode 0 stands alone.** It builds a small model by hand to show what's free, not the ALZ platform, and no later episode needs it. Its lab needs its own empty subscription, because its policy blocks changes to VMs.
 - **The bonus episode follows episode 5** and isn't needed for any later episode.
 - **Each episode still solves one problem.** Open with that problem, then recap the platform in a sentence or two for viewers who arrive from search.
 
