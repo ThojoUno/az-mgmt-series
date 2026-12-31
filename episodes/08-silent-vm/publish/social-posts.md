@@ -55,28 +55,29 @@ Media: attach the thumbnail, or a demo screenshot from the actual lab — the
 heartbeat table with the broken VMs showing `none` works well for the hook
 post. One real screenshot, never a mock-up.
 
-## LinkedIn post (~1250 chars)
+## LinkedIn post
 
 The scariest VM in Azure is the silent one.
 
 The agent is installed. The extension says Provisioning succeeded. The policy
 is green. And there's no data.
 
-Most people's first move is to reinstall the agent. It usually doesn't help —
-because the break isn't the agent. It's one of five places: agent, identity,
-rule, network, or what the rule collects.
+Most people's first move is to reinstall the agent. It usually doesn't help.
 
 In my latest video, four silent VMs, each broken differently, and the same
 five checks find every fault:
 
-1. Is there a heartbeat? It cuts the search in half — a silent VM and a VM
-   with no data are different problems.
-2. Is the extension actually registered? Provisioning succeeded only means the
+First, is there a heartbeat? It cuts the search in half. If there is one, skip
+to check 5. If not, start at check 1:
+
+1. Is the extension actually registered? Provisioning succeeded only means the
    package was downloaded.
-3. Is the agent signing in with an identity its VM doesn't have? Policy can
+2. Is the agent signing in with an identity its VM doesn't have? Policy can
    silently skip VMs that already have one — that's the trap.
-4. Is there a DCR association? An agent without a rule does nothing and never
+3. Is there a DCR association? An agent without a rule does nothing and never
    complains.
+4. Can it get out? Test from inside the VM: outbound 443 to the control and
+   ingestion endpoints.
 5. Does the rule collect what you need? A heartbeat proves the agent is alive.
    It doesn't prove your logs left the VM.
 

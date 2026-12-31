@@ -41,17 +41,18 @@ in every episode — showing failures is what competitors skip.
 
 ## Release order — search first, arc second
 
-Episodes 6–9 stand alone by design (outline). Publish that cluster first as
-search-optimized fix videos; record 1–5 once demand is proven, and let cards +
-end screens wire everything to the playlist.
+The order is set in [series-outline.md](series-outline.md): 8, 9, then 0 to 7.
+Episodes 8 and 9 go first as search-optimized fix videos, because their labs work
+without the landing zone. Cards and end screens wire everything to the playlist.
 
 | Order | Episode | Title candidate | Angle |
 |---|---|---|---|
 | 1 | 8 — silent VM | "Azure VM Not Reporting to Azure Monitor? Here's the Fix" | Symptom-first; validated format |
 | 2 | 9 — patch policy | "Patch Every Azure VM with One Policy (Azure Update Manager)" | Keyword-first; Patch Tuesday hook |
-| 3 | 6 — AMA/DCR | "Azure Monitor Agent Explained: DCRs, Associations & Data Flow" | Explainer for the search terms |
-| 4 | 7 — AMA at scale | "Onboard 100s of Azure VMs to Azure Monitor with Policy" | Scale pain point |
-| 5+ | 1–5 arc | Keep outline titles; add "(Landing Zone Series, Part N)" | Playlist spine |
+| 3 | 0 — $0 landing zone | "How Much of an Azure Landing Zone Can You Build for $0?" | Cost hook; opens the arc |
+| 4+ | 1–5 arc | Keep outline titles | Playlist spine |
+| Then | 6 — AMA/DCR | "Azure Monitor Agent Explained: DCRs, Associations & Data Flow" | Explainer for the search terms |
+| Then | 7 — AMA at scale | "Onboard 100s of Azure VMs to Azure Monitor with Policy" | Scale pain point |
 
 ## Cadence and format
 

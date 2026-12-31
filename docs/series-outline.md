@@ -21,7 +21,7 @@ Working outline. The Azure Landing Zones (ALZ) accelerator is the foundation, an
 | 13 | Day 2: upgrades, drift and cost | All | A platform they can maintain |
 | 22 | A free daily report on your VMs | Patching | One private page showing what needs patching |
 
-Episode 22 stands alone and works best after 9. Numbers 14 to 21 are held for the roadmap proposal in pull request 10.
+Episode 22 stands alone and works best after 9. Numbers 14 to 21 are held for the [roadmap proposal](roadmap-expansion.md).
 
 **Later:** aumAccelerator v2 code walkthrough, and Enterprise Policy as Code.
 
