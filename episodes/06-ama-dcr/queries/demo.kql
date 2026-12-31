@@ -1,19 +1,27 @@
-// 1. Which machines is the agent reporting from?
+// 1. Is the VM reporting? The landing zone's own rules provide this.
 Heartbeat
-| where Category == "Azure Monitor Agent"
+| where Computer startswith "ep06"
 | summarize LastHeartbeat = max(TimeGenerated) by Computer, OSType, Version
 
-// 2. Did the test events arrive? Expect ID 100 and no ID 999.
+// 2. Healthy VM, missing logs. Before the new rule is linked, expect rows for the first two and 0 for the others.
+union isfuzzy=true
+    (Heartbeat | where Computer startswith "ep06" | summarize Rows = count() | extend Table = "Heartbeat"),
+    (InsightsMetrics | where Computer startswith "ep06" | summarize Rows = count() | extend Table = "InsightsMetrics"),
+    (Syslog | where Computer startswith "ep06" | summarize Rows = count() | extend Table = "Syslog"),
+    (Event | where Computer startswith "ep06" | summarize Rows = count() | extend Table = "Event")
+| project Table, Rows
+
+// 3. Which Linux messages arrived? Expect "EP06 keep me" only.
+Syslog
+| where SyslogMessage has "EP06"
+| project TimeGenerated, Delay = ingestion_time() - TimeGenerated, Computer, SeverityLevel, SyslogMessage
+
+// 4. Which Windows events arrived? Expect ID 100 and no ID 999.
 Event
 | where Source == "EP06"
 | project TimeGenerated, Computer, EventLog, EventID, EventLevelName, RenderedDescription
 
-// 3. Did the Linux test message arrive?
-Syslog
-| where SyslogMessage has "EP06"
-| project TimeGenerated, Computer, Facility, SeverityLevel, SyslogMessage
-
-// 4. What is each table costing us?
+// 5. What is each table costing us?
 Usage
 | where TimeGenerated > ago(1d) and IsBillable
 | summarize MB = round(sum(Quantity), 2) by DataType

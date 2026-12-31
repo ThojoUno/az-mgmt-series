@@ -5,7 +5,7 @@ Code and notes for a video series that takes an empty Azure tenant to a governed
 | Path | Contents |
 |---|---|
 | [docs/series-outline.md](docs/series-outline.md) | Episode plan |
-| [episodes/06-ama-dcr](episodes/06-ama-dcr/README.md) | AMA, DCRs and associations: script and demo lab |
+| [episodes/06-ama-dcr](episodes/06-ama-dcr/README.md) | AMA, DCRs and associations: adding events and syslog to the landing zone's rules. Script and demo lab |
 | [episodes/07-ama-at-scale](episodes/07-ama-at-scale/README.md) | AMA at scale with policy, identity and remediation: script and demo lab |
 | [episodes/08-silent-vm](episodes/08-silent-vm/README.md) | Why a VM isn't reporting: script, broken lab and a check script |
 | [accelerators/azure-update-manager](accelerators/azure-update-manager/README.md) | aumAccelerator v2: patch rings, onboarding policy and failure alerts |
