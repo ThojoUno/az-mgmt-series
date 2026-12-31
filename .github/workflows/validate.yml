@@ -12,13 +12,28 @@ jobs:
   bicep:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Bicep
         run: |
           az bicep install
           echo "$HOME/.azure/bin" >> "$GITHUB_PATH"
       - name: Lint
-        run: bicep lint accelerators/azure-update-manager/main.bicep
+        env:
+          # The parameter files read these when you deploy. Placeholders are enough for linting.
+          ALERT_EMAIL: alerts@contoso.com
+          DEMO_START: 2030-01-01 00:00
+          LAB_ADMIN_PASSWORD: placeholder-for-linting-only
+          OS_TYPE: Linux
+          VM_NAME: vm-lint
+        run: |
+          # Check every template and parameter file, and report all failures, not just the first.
+          failed=0
+          while IFS= read -r file; do
+            echo "::group::$file"
+            bicep lint "$file" || { echo "::error file=$file::Bicep lint failed"; failed=1; }
+            echo "::endgroup::"
+          done < <(git ls-files '*.bicep' '*.bicepparam')
+          exit "$failed"
       - name: Test
         shell: pwsh
         run: Invoke-Pester -Path accelerators -Output Detailed -CI
