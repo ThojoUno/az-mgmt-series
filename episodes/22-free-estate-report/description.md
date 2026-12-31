@@ -15,27 +15,27 @@ Build a Free Daily Patch Report for Your Azure VMs
 ```text
 Which of your servers are missing security updates today? If you have to sign in to three places to answer that, let's fix it.
 
-In this video a small PowerShell runbook checks every VM once a day and publishes one web page: what's missing, what failed policy, and which machines nobody has checked. It runs inside Azure's always-free limits, apart from a tiny storage charge. And because that page is also a shopping list for an attacker, we lock it before any data goes near it, and then try to break in.
+In this video a small PowerShell runbook checks every VM once a day and publishes one web page: what's missing, what failed policy, and which machines nobody has checked. It's built on Azure's always-free limits. And because that page is also a shopping list for an attacker, we lock it with an app registration and a group, then try to break in.
 
 You'll learn how to:
 - Ask Azure Resource Graph about updates and policy in one go
 - Tell "nothing missing" from "nobody looked"
-- Publish to Static Web Apps from a runbook, without the CLI or a stored secret
-- Lock a free site to the people you invite
-- Decide when free isn't good enough
+- Publish a web page from a runbook with no stored password
+- Lock a free App Service site to one Entra group
+- Make a script refuse to publish when the lock is missing
 
 CHAPTERS
 0:00 The question nobody can answer
 0:40 The plan, and what's free
 1:50 Three queries
 3:15 Not checked isn't good news
-4:00 Lock first, data second
-5:40 The catch: runbooks can't run the CLI
-7:00 Run it
-7:45 Try to break in
-9:00 What's wrong with free
-10:10 The bill
-10:40 Wrap
+4:00 Two locks: tenant and group
+5:30 Lock first, data second
+6:40 Run it
+7:30 Try to break in
+9:00 What free doesn't give you
+10:00 The bill
+10:30 Wrap
 
 TRY IT
 Lab guide, Bicep and runbook:
@@ -43,8 +43,8 @@ https://github.com/ThojoUno/az-mgmt-series/tree/HEAD/episodes/22-free-estate-rep
 Use a test subscription. The report lists every VM in it.
 
 MICROSOFT DOCS
-Static Web Apps sign-in: https://learn.microsoft.com/azure/static-web-apps/authentication-authorization
-Static Web Apps plans: https://learn.microsoft.com/azure/static-web-apps/plans
+App Service sign-in with Entra: https://learn.microsoft.com/azure/app-service/configure-authentication-provider-aad
+Bicep for Entra apps and groups: https://learn.microsoft.com/graph/templates/overview-bicep-templates-for-graph
 Update Manager data: https://learn.microsoft.com/azure/update-manager/query-logs
 
 #Azure #PowerShell #AzureUpdateManager

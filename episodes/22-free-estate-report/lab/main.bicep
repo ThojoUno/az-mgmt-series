@@ -1,11 +1,9 @@
 metadata name = 'Episode 22 lab: estate report'
-metadata description = 'A runbook that publishes a daily report on your VMs to a private Static Web App.'
+metadata description = 'A runbook that publishes a daily report on your VMs to a web page that only one Entra group can open.'
 
 targetScope = 'subscription'
 
-@description('Static Web Apps is only available in these regions. The page itself is served worldwide.')
-@allowed(['centralus', 'eastus2', 'westus2', 'westeurope', 'eastasia'])
-param location string
+param location string = deployment().location
 
 param resourceGroupName string = 'rg-estate-report'
 
@@ -55,4 +53,5 @@ module periodicCheck 'br/public:avm/res/authorization/policy-assignment/sub-scop
 output siteName string = lab.outputs.siteName
 output siteHost string = lab.outputs.siteHost
 output automationAccountName string = lab.outputs.automationAccountName
-output storageAccountName string = lab.outputs.storageAccountName
+output clientId string = lab.outputs.clientId
+output readersGroupId string = lab.outputs.readersGroupId

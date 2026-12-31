@@ -2,8 +2,8 @@
 .SYNOPSIS
   Publishes a private web page that lists VMs with missing updates or failed policies.
 .DESCRIPTION
-  Runs in Azure Automation as the account's managed identity. It needs Reader on the subscription,
-  Contributor on the Static Web App, and Storage Blob Data Contributor on the storage account.
+  Runs in Azure Automation as the account's managed identity. It needs Reader on the subscription
+  and Website Contributor on the App Service app.
 
   The page names machines and their missing updates, so the script checks that the site is locked
   before it publishes the report, and again afterwards. Works in PowerShell 5.1 and 7.
@@ -12,33 +12,30 @@
 param(
     [Parameter(Mandatory)] [string] $SubscriptionId,
     [Parameter(Mandatory)] [string] $ResourceGroupName,
-    [Parameter(Mandatory)] [string] $SiteName,
-    [Parameter(Mandatory)] [string] $StorageAccountName
+    [Parameter(Mandatory)] [string] $SiteName
 )
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Net.Http
 
-$sitePath = "/subscriptions/$SubscriptionId/resourceGroups/$ResourceGroupName/providers/Microsoft.Web/staticSites/$SiteName"
-$siteApi = 'api-version=2025-03-01'
+$sitePath = "/subscriptions/$SubscriptionId/resourceGroups/$ResourceGroupName/providers/Microsoft.Web/sites/$SiteName"
+$siteApi = 'api-version=2024-11-01'
 
-# The lock. It's published inside every zip, so the report can't go out without it.
-$siteConfig = @'
-{
-  "routes": [
-    { "route": "/.auth/login/github", "statusCode": 404 },
-    { "route": "/*", "allowedRoles": ["report-reader"] }
-  ],
-  "responseOverrides": {
-    "401": { "statusCode": 302, "redirect": "/.auth/login/aad" }
-  },
-  "globalHeaders": {
-    "Cache-Control": "no-store",
-    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
-    "X-Robots-Tag": "noindex"
-  }
-}
+# Tells browsers not to keep a copy, and not to run anything.
+$webConfig = @'
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <system.webServer>
+    <httpProtocol>
+      <customHeaders>
+        <add name="Cache-Control" value="no-store" />
+        <add name="Content-Security-Policy" value="default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'" />
+        <add name="X-Robots-Tag" value="noindex" />
+      </customHeaders>
+    </httpProtocol>
+  </system.webServer>
+</configuration>
 '@
 
 # ---- Azure ----
@@ -68,9 +65,20 @@ function Search-Graph {
 
 # ---- The site ----
 
-function Test-SiteLocked {
-    # Ask for the page the way a stranger would. Locked means "go and sign in".
-    param([string] $HostName, [int] $Attempts = 1)
+function Test-GroupRule {
+    # Half one: does the site only accept one tenant, and only people in a group?
+    $auth = (Invoke-Arm GET "$sitePath/config/authsettingsV2?$siteApi").properties
+    $entra = $auth.identityProviders.azureActiveDirectory
+    $groups = @($entra.validation.defaultAuthorizationPolicy.allowedPrincipals.groups | Where-Object { $_ })
+
+    [bool]($auth.platform.enabled -and $auth.globalValidation.requireAuthentication -and
+        -not @($auth.globalValidation.excludedPaths | Where-Object { $_ }).Count -and
+        $entra.registration.openIdIssuer -like "*$tenantId*" -and $groups.Count)
+}
+
+function Test-StrangerBlocked {
+    # Half two: ask for the page the way a stranger would. They should be told to sign in.
+    param([int] $Attempts = 4)
 
     $handler = New-Object System.Net.Http.HttpClientHandler
     $handler.AllowAutoRedirect = $false
@@ -79,59 +87,38 @@ function Test-SiteLocked {
         for ($i = 1; $i -le $Attempts; $i++) {
             $open = @('/', '/index.html' | Where-Object {
                     try {
-                        $response = $client.GetAsync("https://$HostName$_").GetAwaiter().GetResult()
-                        -not ([int]$response.StatusCode -eq 302 -and "$($response.Headers.Location)" -like '*/.auth/login/aad*')
+                        $response = $client.GetAsync("https://$hostName$_").GetAwaiter().GetResult()
+                        $signIn = "$($response.Headers.Location)" -match "^https://login\.(microsoftonline\.com|windows\.net)/$tenantId/|/\.auth/login/aad"
+                        -not ([int]$response.StatusCode -eq 401 -or ([int]$response.StatusCode -eq 302 -and $signIn))
                     }
                     catch { $true } # No answer isn't proof of a lock
                 })
             if ($open.Count -eq 0) { return $true }
-            if ($i -lt $Attempts) { Start-Sleep -Seconds 15 }
+            if ($i -lt $Attempts) { Start-Sleep -Seconds 15 } # A free site can be slow to wake up
         }
         return $false
     }
     finally { $client.Dispose() }
 }
 
-function Get-Build {
-    # A new site might not have a build to look up yet, so an error here isn't fatal.
-    try { (Invoke-Arm GET "$sitePath/builds/default?$siteApi").properties } catch { $null }
-}
-
 function Publish-Page {
     param([string] $Html)
 
-    # Runbooks can't start programs, so the Static Web Apps CLI won't run here.
-    # Instead, Azure fetches a zip from a link that works for one hour.
-    $name = "page-$([guid]::NewGuid())"
-    $folder = Join-Path ([IO.Path]::GetTempPath()) $name
+    $folder = Join-Path ([IO.Path]::GetTempPath()) "page-$([guid]::NewGuid())"
     $zip = "$folder.zip"
-    $blob = @{ Container = 'publish'; Blob = "$name.zip"; Context = New-AzStorageContext -StorageAccountName $StorageAccountName -UseConnectedAccount }
     try {
         New-Item -ItemType Directory -Path $folder | Out-Null
         [IO.File]::WriteAllText((Join-Path $folder 'index.html'), $Html)
-        [IO.File]::WriteAllText((Join-Path $folder 'staticwebapp.config.json'), $siteConfig)
+        [IO.File]::WriteAllText((Join-Path $folder 'web.config'), $webConfig)
         Compress-Archive -Path (Join-Path $folder '*') -DestinationPath $zip
 
-        Set-AzStorageBlobContent @blob -File $zip -Force | Out-Null
-        $link = New-AzStorageBlobSASToken @blob -Permission r -Protocol HttpsOnly -ExpiryTime (Get-Date).ToUniversalTime().AddHours(1) -FullUri
-
-        $before = (Get-Build).lastUpdatedOn
-        Invoke-Arm POST "$sitePath/zipdeploy?$siteApi" @{ properties = @{ appZipUrl = $link; deploymentTitle = 'Estate report' } } | Out-Null
-
-        for ($i = 0; $i -lt 30; $i++) {
-            Start-Sleep -Seconds 10
-            $build = Get-Build
-            if ($build.lastUpdatedOn -ne $before) {
-                if ($build.status -eq 'Failed') { throw 'Static Web Apps could not publish the page.' }
-                if ($build.status -eq 'Ready') { return }
-            }
-        }
-        throw "The page wasn't published within 5 minutes. Last status: $($build.status)."
+        # Newer versions of Az return the token as a SecureString. This handles both.
+        $token = (Get-AzAccessToken -ResourceUrl 'https://management.azure.com').Token
+        $token = (New-Object System.Net.NetworkCredential '', $token).Password
+        Invoke-RestMethod -Method Post -Uri "https://$publishHost/api/publish?type=zip&clean=true" -InFile $zip `
+            -ContentType 'application/octet-stream' -Headers @{ Authorization = "Bearer $token" } -UseBasicParsing | Out-Null
     }
-    finally {
-        Remove-AzStorageBlob @blob -Force -ErrorAction Continue
-        Remove-Item $folder, $zip -Recurse -Force -ErrorAction SilentlyContinue
-    }
+    finally { Remove-Item $folder, $zip -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
 # ---- The report ----
@@ -236,22 +223,25 @@ policyresources
 # ---- Run ----
 
 Connect-AzAccount -Identity -Subscription $SubscriptionId | Out-Null
-$hostName = (Invoke-Arm GET "$sitePath`?$siteApi").properties.defaultHostname
-$emptyPage = New-Page '<p>There is no report yet.</p>'
+$tenantId = (Get-AzContext).Tenant.Id
+$site = (Invoke-Arm GET "$sitePath`?$siteApi").properties
+$hostName = $site.defaultHostName
+$publishHost = ($site.hostNameSslStates | Where-Object hostType -EQ 'Repository').name
 
-# Lock first, data second.
-if (-not (Test-SiteLocked $hostName)) {
-    Write-Output 'The site is not locked yet. Publishing an empty page with the lock.'
-    Publish-Page $emptyPage
-    if (-not (Test-SiteLocked $hostName -Attempts 20)) { throw 'The site is still open to strangers. The report was not published.' }
+function Assert-Locked {
+    $problem = if (-not (Test-GroupRule)) { 'The site does not limit access to a group.' }
+    elseif (-not (Test-StrangerBlocked)) { 'The site does not ask strangers to sign in.' }
+    if (-not $problem) { return }
+
+    # An older report could still be up, so take that down too.
+    Publish-Page (New-Page '<p>The report was removed because the site was not locked.</p>')
+    throw "$problem The report was removed."
 }
 
+Assert-Locked # Lock first, data second
 $machines = @(Search-Graph $machineQuery)
 $body = New-ReportBody -Machines $machines -Patches @(Search-Graph $patchQuery) -Policies @(Search-Graph $policyQuery)
 Publish-Page (New-Page ($body -join "`n"))
 
-if (-not (Test-SiteLocked $hostName -Attempts 4)) {
-    Publish-Page $emptyPage
-    throw 'The lock was missing after publishing. The report was replaced with an empty page.'
-}
+Assert-Locked
 Write-Output "Published a report on $($machines.Count) VMs to https://$hostName"

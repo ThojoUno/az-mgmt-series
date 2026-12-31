@@ -3,17 +3,21 @@ param runbookUri string
 param firstRun string
 param tags object
 
-var suffix = uniqueString(resourceGroup().id)
-var siteName = 'stapp-estate-${suffix}'
-var storageAccountName = 'stestate${suffix}'
-var automationAccountName = 'aa-estate-report'
+var siteName = 'app-estate-${uniqueString(resourceGroup().id)}'
 var runbookName = 'Publish-EstateReport'
 var scheduleName = 'daily'
+var identitySetting = 'OVERRIDE_USE_MI_FIC_ASSERTION_CLIENTID' // App Service looks for this exact name
+
+module access 'access.bicep' = {
+  name: 'access'
+  params: { location: location, siteName: siteName, tags: tags }
+}
 
 module automation 'br/public:avm/res/automation/automation-account:0.20.0' = {
   name: 'automation'
+  dependsOn: [access] // If sign-in can't be set up, stop here
   params: {
-    name: automationAccountName
+    name: 'aa-estate-report'
     location: location
     tags: tags
     skuName: 'Free' // Jobs fail after 500 minutes a month. On Basic, they'd start to cost money
@@ -29,55 +33,73 @@ module automation 'br/public:avm/res/automation/automation-account:0.20.0' = {
           SubscriptionId: subscription().subscriptionId
           ResourceGroupName: resourceGroup().name
           SiteName: siteName
-          StorageAccountName: storageAccountName
         }
       }
     ]
   }
 }
 
-module site 'br/public:avm/res/web/static-site:0.9.6' = {
+module plan 'br/public:avm/res/web/serverfarm:0.7.1' = {
+  name: 'plan'
+  params: {
+    name: 'asp-estate-report'
+    location: location
+    tags: tags
+    skuName: 'F1' // Free: 60 CPU minutes a day, 1 GB of storage and no SLA
+    skuCapacity: 1
+  }
+}
+
+module site 'br/public:avm/res/web/site:0.24.1' = {
   name: 'site'
   params: {
     name: siteName
     location: location
     tags: tags
-    sku: 'Free'
-    stagingEnvironmentPolicy: 'Disabled' // Preview copies would be extra places for the report to leak
-    allowConfigFileUpdates: true // The lock is in a config file, so this has to stay on
-    roleAssignments: [
+    kind: 'app'
+    serverFarmResourceId: plan.outputs.resourceId
+    clientAffinityEnabled: false
+    managedIdentities: { userAssignedResourceIds: [access.outputs.identityResourceId] }
+    siteConfig: { alwaysOn: false, use32BitWorkerProcess: true, minTlsVersion: '1.2', ftpsState: 'Disabled' } // alwaysOn isn't available on Free
+    basicPublishingCredentialsPolicies: [{ name: 'scm', allow: false }, { name: 'ftp', allow: false }] // No publishing passwords
+    configs: [
+      { name: 'appsettings', properties: { '${identitySetting}': access.outputs.identityClientId } }
       {
-        principalId: automation.outputs.systemAssignedMIPrincipalId!
-        principalType: 'ServicePrincipal'
-        roleDefinitionIdOrName: 'Contributor' // On this one site only
+        name: 'authsettingsV2'
+        properties: {
+          platform: { enabled: true }
+          globalValidation: {
+            requireAuthentication: true
+            unauthenticatedClientAction: 'RedirectToLoginPage'
+            redirectToProvider: 'azureactivedirectory'
+          }
+          identityProviders: {
+            azureActiveDirectory: {
+              enabled: true
+              registration: {
+                clientId: access.outputs.clientId
+                clientSecretSettingName: identitySetting // The managed identity, not a secret
+                openIdIssuer: '${environment().authentication.loginEndpoint}${tenant().tenantId}/v2.0'
+              }
+              validation: {
+                // Without this, anyone in your tenant could read the report
+                defaultAuthorizationPolicy: { allowedPrincipals: { groups: [access.outputs.readersGroupId] } }
+              }
+            }
+          }
+          login: {
+            cookieExpiration: { convention: 'FixedTime', timeToExpiration: '01:00:00' } // Leaving the group takes effect within an hour
+            tokenStore: { enabled: false }
+          }
+          httpSettings: { requireHttps: true }
+        }
       }
     ]
-  }
-}
-
-// Holds the page for a minute or two while it's published. This is the one part that isn't always free.
-module storage 'br/public:avm/res/storage/storage-account:0.33.4' = {
-  name: 'storage'
-  params: {
-    name: storageAccountName
-    location: location
-    tags: tags
-    skuName: 'Standard_LRS'
-    allowSharedKeyAccess: false // Only Microsoft Entra ID can open it, or hand out a link
-    allowBlobPublicAccess: false
-    // Static Web Apps fetches the page from outside, from addresses Microsoft doesn't list
-    publicNetworkAccess: 'Enabled'
-    networkAcls: { bypass: 'AzureServices', defaultAction: 'Allow' }
-    blobServices: {
-      deleteRetentionPolicyEnabled: false // Deleted has to mean deleted: this is a list of weak spots
-      containerDeleteRetentionPolicyEnabled: false
-      containers: [{ name: 'publish' }]
-    }
     roleAssignments: [
       {
         principalId: automation.outputs.systemAssignedMIPrincipalId!
         principalType: 'ServicePrincipal'
-        roleDefinitionIdOrName: 'Storage Blob Data Contributor'
+        roleDefinitionIdOrName: 'Website Contributor' // On this one site only
       }
     ]
   }
@@ -87,4 +109,5 @@ output runbookPrincipalId string = automation.outputs.systemAssignedMIPrincipalI
 output siteName string = site.outputs.name
 output siteHost string = site.outputs.defaultHostname
 output automationAccountName string = automation.outputs.name
-output storageAccountName string = storage.outputs.name
+output clientId string = access.outputs.clientId
+output readersGroupId string = access.outputs.readersGroupId

@@ -2,7 +2,7 @@
 
 **Length:** about 11 minutes
 **Problem it solves:** nobody can say which servers are unpatched today without signing in to several places.
-**Promise:** by the end, one private web page answers that every morning, for close to nothing.
+**Promise:** by the end, one private web page answers that every morning, for free, and only the right people can open it.
 **Status:** draft. The Bicep compiles and the runbook passes tests with fake Azure responses. It hasn't been validated against Azure or deployed. Everything marked 🔶 needs a real run. See [Check before recording](#check-before-recording).
 
 ## 0:00 Hook
@@ -11,29 +11,27 @@
 
 Which of your servers are missing security updates *today*?
 
-This page knows. It updates itself every morning. There's no server behind it, and it costs me close to nothing.
+This page knows. It updates itself every morning. I don't run a server for it, and it doesn't cost me anything.
 
 But look at it again. Server names, and exactly what's wrong with each one. **For an attacker, that's a shopping list.** So we're going to build it, lock it, and then try to break in.
 
 ## 0:40 The plan, and what's free
 
-> **Screen:** diagram 1: runbook, Resource Graph, storage, Static Web App, reader. Add one part at a time. *(to draw)*
+> **Screen:** diagram 1: runbook, Resource Graph, App Service, then the app registration and the group in front of the reader. Add one part at a time. *(to draw)*
 
-Four parts.
+Three parts, and a lock.
 
 A **runbook** in Azure Automation. That's a PowerShell script on a timer. You get five hundred free minutes a month.
 
 It asks **Azure Resource Graph** what's wrong. No Azure Monitor Agent, and no log workspace to pay for.
 
-It publishes to a **Static Web App**. That's web hosting, with a free plan. And sign-in is built in.
+It publishes to **App Service**, on the Free plan. That's normally for web apps, but one page is fine.
 
-> **Screen:** highlight the storage account in a different color.
+And the lock: an **app registration** and a **group** in Entra ID. Those are free too.
 
-And one part that's *not* always free: a storage account. The page sits there for a minute or two on its way out. I'll show you why it has to be there.
+> **Screen:** `lab/modules/lab.bicep`. Highlight `skuName: 'Free'`, then `skuName: 'F1'`.
 
-> **Screen:** `lab/modules/lab.bicep`. Highlight `skuName: 'Free'`.
-
-One setting to copy. This account is on the **Free** plan. If I use up my five hundred minutes, the jobs fail. On Basic, they'd keep running, and I'd get a bill. I'd rather have the failure.
+Two settings to copy. Both of these are on their Free plan. If I use up my minutes, the runbook fails or the site stops until tomorrow. On a paid plan it would keep going, and I'd get a bill. I'd rather have the failure.
 
 ## 1:50 Three questions
 
@@ -65,89 +63,91 @@ No. **Nobody checked it.** Update results stay in Resource Graph for seven days.
 
 So the report keeps "none missing" and "not checked" apart. Whatever tool you use, check what it does here.
 
-## 4:00 Lock first, data second
+## 4:00 Two locks: tenant and group
 
-> **Screen:** the `$siteConfig` block at the top of the runbook.
+> **Screen:** `lab/modules/access.bicep`. Highlight `signInAudience: 'AzureADMyOrg'`.
 
-Now the lock. It's a small config file. Every page needs a role called `report-reader`. If you're not signed in, you go to Microsoft's sign-in page.
+Now the lock. It has two halves.
 
-And here's the mistake I want you to avoid. The *easy* version of this rule says `authenticated`. It looks right. But on the free plan, that means **anyone in the world with a Microsoft account**. Signed in isn't the same as allowed in.
+Half one is the **app registration**. It tells Microsoft's sign-in page about my site. And this line says: accounts from *my* tenant only. Somebody's personal account, or an account from another company, doesn't get past the sign-in page.
 
-So I use my own role, and I invite people to it by name.
+A lot of people stop there. But my tenant might have five thousand people in it. **Signed in isn't the same as allowed in.**
 
-> **Screen:** scroll to `# ---- Run ----`. Highlight the first `Test-SiteLocked`.
+> **Screen:** the `readers` group in the same file. Then `allowedPrincipals` in `lab.bicep`.
 
-Then the order. The script visits the page like a stranger would. If it gets in, it publishes an empty page with the lock on it, and checks again. Still open? It stops. No lock, no data.
+So half two is a **group**. The site looks for that group in your sign-in token. If you're not in it, you get a 403. I manage the list in Entra, like everything else, and my code never needs to know anybody's name.
 
-The lock also travels in the same zip as the report. You can't publish one without the other.
+> **Screen:** highlight `trustSiteIdentity`.
 
-## 5:40 The catch
+One more thing, because it usually goes wrong a year later. An app like this normally has a client secret. Secrets expire, and they leak. This one doesn't have one. The site proves who it is with its managed identity.
 
-> **Screen:** the Static Web Apps CLI docs, then the Automation docs: "don't support calling processes".
+## 5:30 Lock first, data second
 
-You normally publish with a command-line tool. But a runbook in Azure **can't start programs**. PowerShell only.
+> **Screen:** `# ---- Run ----` in the runbook. Highlight both `Assert-Locked` lines, then the function.
 
-> **Screen:** `Publish-Page`. Highlight `zipdeploy`, then `New-AzStorageBlobSASToken`.
+What if somebody turns sign-in off next month, to test something? The runbook would happily publish my shopping list to the internet.
 
-There's another door. Azure has an API that says: here's a link to a zip, go and get it. A link. So the zip has to be *somewhere*, and that's why there's a storage account.
+So it checks first. It reads the settings: one tenant, and at least one group. Then it visits the page like a stranger would, and expects to be told to sign in. If either check fails, it takes yesterday's report down and stops. **No lock, no data.**
 
-The link works for one hour. It's signed with the runbook's own identity, so there's no key and no stored password anywhere. And as soon as the page is up, the script deletes the zip.
+After it publishes, it checks again.
 
-> **Screen:** `lab.bicep`. Highlight `deleteRetentionPolicyEnabled: false`.
+> **Screen:** `Publish-Page`. Highlight `Get-AzAccessToken`.
 
-Really deletes it. This module keeps deleted files for six days unless you say otherwise. For a list of weak spots, I say otherwise.
+And it publishes with its own identity. The old publishing passwords are turned off.
 
-## 7:00 Run it
+## 6:40 Run it
 
 > **Screen:** the what-if, then the deployment. Cut. Start the runbook. 🔶
 
 Deploy it, wait ten minutes for the permissions, and start it by hand.
 
-> **Screen:** the job output: "The site is not locked yet", then "Published a report on ... VMs". 🔶
+> **Screen:** the job output: "Published a report on ... VMs". 🔶
 
-There's the order we just talked about. Not locked, so an empty page first. Then the report.
+Published. That line only shows up if both checks passed.
 
-## 7:45 Try to break in
+## 7:30 Try to break in
 
-> **Screen:** the `curl` command, and `302`. 🔶
+> **Screen:** the `curl` command and its result. 🔶
 
-Try one: a stranger. 302. "Go and sign in."
+Try one: a stranger. "Go and sign in."
 
-> **Screen:** a private window. Sign in with a test account that isn't invited. Blur the address. 🔶
+> **Screen:** a private window. Sign in with an account from another tenant. Blur the address. 🔶
 
-Try two: a real Microsoft account that isn't on my list. Signed in, and still no report. **That's the test most people skip.**
+Try two: a real Microsoft account from somewhere else. Turned away at the door.
 
-> **Screen:** the invite command, with the address blurred. Open the link. The report appears. 🔶
+> **Screen:** a new private window. Sign in with an account from the test tenant that isn't in the group. The 403. 🔶
 
-Now I invite that account. Same person, same browser. And there's the report.
+Try three: somebody who works here. The password's right, the tenant's right. 403. **That's the test most people skip.**
 
-## 9:00 What's wrong with free
+> **Screen:** add that account to the group. New private window. The report appears. 🔶
 
-> **Screen:** diagram 2: Free and Standard side by side, from the table in the lab guide. *(to draw)*
+Now I add that person to the group. New window, sign in again. And there's the report.
 
-Would I use this for real servers? Not on the free plan.
+## 9:00 What free doesn't give you
 
-The lock works, but it's the only one. I can't limit it to my own company's accounts. I can't limit it by network. When someone leaves, I have to remember to remove them. And Microsoft describes this plan as being for personal projects.
+> **Screen:** the "Is this right for real servers?" table in the lab guide.
 
-The Standard plan fixes most of that, for a monthly fee. Same code.
+Would I use this at work? The lock, yes. The Free plan, no.
+
+There's no promise about uptime, and Microsoft says the Free plan isn't for production. Moving up a plan is one line. The app registration and the group stay the same.
+
+If you have Entra ID P1, add Conditional Access and require multifactor authentication for this app. That's a big reason to use your own app registration.
 
 And if everybody who reads this already has access to Azure, don't build a web page at all. Put the same three queries in a workbook. It uses the permissions they already have.
 
-So: free for your lab. Standard, or a workbook, for work.
-
-## 10:10 The bill
+## 10:00 The bill
 
 > **Screen:** cut. "Two days later". Cost analysis, grouped by meter. Then the job list, with the run times. 🔶
 
-Two days later. Automation, zero. The web app, zero. Storage: *(read the real number)*.
+Two days later. Automation, zero. App Service, zero.
 
 Each run takes about *(real number)* minutes. Every day for a month, that's well inside five hundred.
 
-## 10:40 Wrap
+## 10:30 Wrap
 
 > **Screen:** the report again.
 
-One page, every morning. What's missing, what failed, and what nobody checked.
+One page, every morning. What's missing, what failed, and what nobody checked. And only the right people can open it.
 
 If yours has a lot in that last group, watch the patching video next. That's how you get every VM checked and patched without doing it by hand.
 
@@ -157,27 +157,28 @@ If yours has a lot in that last group, watch the patching video next. That's how
 
 - **Title:** Build a Free Daily Patch Report for Your Azure VMs
 - **Alternative:** I Published My Unpatched Servers (Then Tried to Break In)
-- **Thumbnail:** the report with a padlock over it, and "$0-ish". *(to draw, Graphite on Data cloud)*
-- **Short:** "Signed in isn't allowed in", cut from 4:00 and 7:45
+- **Thumbnail:** the report with a padlock over it, and "$0". *(to draw, Graphite on Data cloud)*
+- **Short:** "Signed in isn't allowed in", cut from 4:00 and 7:30
 
 ## Check before recording
 
 Nothing below has been proven in a real deployment. Change the script if any turn out differently.
 
-**Publishing. Test this first, because the episode depends on it**
+**The lock. Test this first, because the episode depends on it**
 
-- [ ] `zipdeploy` accepts a link to a zip in Blob Storage, and works on the Free plan. Microsoft documents the operation, but I found no worked example. The `provider` field is left out because it's optional
-- [ ] The build at `builds/default` goes to `Ready` with a new `lastUpdatedOn`. The runbook waits for that before it deletes the zip
+- [ ] The group rule works for people. Microsoft's API lists `allowedPrincipals.groups`, but the how-to page only describes `identities`
+- [ ] Sign-in works on the Free plan, with the managed identity in place of a secret. The docs I read don't say which plans support this. If it doesn't work, use a client secret
+- [ ] An account in the tenant but not in the group gets a 403. An account from another tenant is refused at sign-in
+- [ ] A group member gets in. After removal, they lose access within an hour
+- [ ] A stranger gets a 302 or a 401. Note which one `curl` shows
+- [ ] Turn sign-in off, run the runbook, and check that it refuses to publish. It should also replace the old report with an empty page. **Do this with lab VMs only,** because the old report is open to anyone until the runbook runs
+
+**Publishing**
+
+- [ ] The runbook can publish the zip with its own identity, and with publishing passwords off
 - [ ] The runbook runs on PowerShell 5.1 with the modules a new account comes with. It has only been run on PowerShell 7.6
-- [ ] The deployment works on the Automation `Free` plan
+- [ ] The deployment creates the app registration and the group, and works on the Automation `Free` plan. Some subscriptions have no quota for Free App Service in some regions
 - [ ] The scheduled run works, not only a manual one
-
-**The lock**
-
-- [ ] A stranger gets a 302, on the page and on a made-up address
-- [ ] A signed-in account that isn't invited doesn't see the report. Note what it does see. In the emulator it's sent back to sign in, not shown an error
-- [ ] An invited account gets in, and loses access after it's removed. Note how long that takes
-- [ ] The storage container is empty after a run
 
 **The report**
 
@@ -187,33 +188,33 @@ Nothing below has been proven in a real deployment. Change the script if any tur
 
 **The bill**
 
-- [ ] Automation and Static Web Apps cost zero after two days. Note the real storage charge. **Don't record 10:10 until then**
+- [ ] Automation and App Service cost zero after two days. **Don't record 10:00 until then**
 - [ ] The length of a normal run. Two to four minutes is a guess
 
 **In the week you record**
 
-- [ ] Recheck every limit. The pricing pages were read from saved copies. Look up the Standard plan's price for your currency
+- [ ] Recheck every limit. The pricing pages were read from saved copies.
 - [ ] No tenant names, subscription IDs, email addresses or real server names are visible in any shot
 
 ## Sources
 
-Checked December 30, 2026. Pages marked † are Azure pricing pages, read from copies saved in late October 2026.
+Checked December 30 and 31, 2026. Pages marked † are Azure pricing pages, read from copies saved in late October 2026.
 
 | Claim | Source |
 |---|---|
-| Automation (500 minutes) and Static Web Apps are always free; Blob Storage is free for 12 months, for new customers | [Free services](https://azure.microsoft.com/en-gb/pricing/free-services/) † |
+| Automation (500 minutes) and App Service (10 apps, 1 GB, 1 hour a day) are always free | [Free services](https://azure.microsoft.com/en-gb/pricing/free-services/) † |
 | 500 free minutes of job run time a month | [Automation pricing](https://azure.microsoft.com/en-us/pricing/details/automation/) |
 | The 500 minutes are per subscription; a sandbox gets 400 MB of memory | [Automation limits](https://learn.microsoft.com/en-us/azure/automation/automation-subscription-limits-faq) |
 | On the Free plan, jobs fail after 500 minutes | [Archived Microsoft blog post](https://learn.microsoft.com/en-us/archive/blogs/msoms/automation-jobs-fail-with-the-quota-for-the-monthly-total-job-run-time-have-been-reached) |
-| Runbooks in Azure can't call processes such as .exe files | [Runbook execution](https://learn.microsoft.com/azure/automation/automation-runbook-execution) |
 | PowerShell 5.1, 7.4 and 7.6 are supported for runbooks | [Runbook types](https://learn.microsoft.com/azure/automation/automation-runbook-types) |
-| Free and Standard plans compared; "For personal projects" | [Static Web Apps plans](https://learn.microsoft.com/en-us/azure/static-web-apps/plans) |
-| 25 invited users; IP restrictions and private endpoints need Standard; 100 GB of traffic a month | [Static Web Apps quotas](https://learn.microsoft.com/azure/static-web-apps/quotas) |
-| The built-in Entra sign-in allows any Microsoft account; sign-in works on every plan | [Authentication](https://learn.microsoft.com/en-us/azure/static-web-apps/authentication-authorization) |
-| Custom sign-in needs Standard; invitations last up to 168 hours; removing a user takes a few minutes | [Custom authentication](https://learn.microsoft.com/en-us/azure/static-web-apps/authentication-custom) |
-| Role rules and the 401 redirect | [Configuration](https://learn.microsoft.com/azure/static-web-apps/configuration) |
-| Zip deployment takes a URL | [Zip deployment API](https://learn.microsoft.com/en-us/rest/api/appservice/static-sites/create-zip-deployment-for-static-site?view=rest-appservice-2025-03-01) |
-| Links signed with Entra ID still work when shared keys are off | [Prevent Shared Key](https://learn.microsoft.com/azure/storage/common/shared-key-authorization-prevent) |
+| Free App Service plan: 60 CPU minutes a day, 1 GB, no SLA, not for production | [App Service pricing](https://azure.microsoft.com/en-us/pricing/details/app-service/plans) |
+| App registration, redirect address, managed identity instead of a secret, 403 when the policy isn't met | [App Service with Entra](https://learn.microsoft.com/en-us/azure/app-service/configure-authentication-provider-aad) |
+| `allowedPrincipals.groups`; session cookie settings | [Auth settings API](https://learn.microsoft.com/rest/api/appservice/web-apps/update-auth-settings-v-2) |
+| Groups in the token, and the limit of 200 | [Optional claims](https://learn.microsoft.com/entra/identity-platform/optional-claims) |
+| Assigning a group to an app needs Entra ID P1 or P2 | [Assign users and groups](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/assign-user-or-group-access-portal) |
+| Publishing a zip with an Entra token | [Deploy files](https://learn.microsoft.com/en-us/azure/app-service/deploy-zip) and [authentication types](https://learn.microsoft.com/en-my/azure/app-service/deploy-authentication-types) |
+| Website Contributor can publish | [Kudu](https://learn.microsoft.com/azure/app-service/resources-kudu) |
+| Apps and groups in Bicep; personal accounts aren't supported | [Applications reference](https://learn.microsoft.com/en-us/graph/templates/reference/applications?view=graph-bicep-1.0) and [known issues](https://learn.microsoft.com/en-us/graph/templates/known-issues-graph-bicep?view=graph-bicep-1.0) |
 | The latest update check is kept for 7 days | [Update Manager data](https://learn.microsoft.com/azure/update-manager/query-logs) |
 | Periodic assessment checks every 24 hours | [Periodic assessment](https://learn.microsoft.com/azure/update-center/periodic-assessment-at-scale) |
 | Policy results in Resource Graph | [Policy sample queries](https://learn.microsoft.com/en-za/azure/governance/policy/samples/resource-graph-samples) |
