@@ -48,11 +48,12 @@ Run Command can take more than five minutes. Keep recording and cut the wait lat
 
 ## Voice only
 
-Record these over [diagram 1](media/01-missing-association.png), [diagram 2](media/02-connected.png) or a still:
+Record these over [diagram 1](media/01-missing-association.png), [diagram 2](media/02-connected.png), [diagram 3](media/03-three-rules.png) or a still:
 
 | Used at | Section |
 |---|---|
 | 0:40 | The three parts |
+| 7:15 | Why small rules, over diagram 3 after shot 10 |
 | 8:00 | Identity, endpoints and network |
 | 9:00 | Wrap |
 
