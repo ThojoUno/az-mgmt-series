@@ -137,7 +137,7 @@ Count from Tuesday, not from Wednesday. Look before you enforce. And check for t
 
 The accelerator, the lab and the queries are in the repo. Try it in a test subscription first, because it does reboot things.
 
-Next time, we go back to the very beginning: an empty tenant, and the landing zone that all of this sits on.
+Next time, we go back to the very beginning: how much of a landing zone can you build for zero dollars?
 
 ---
 
