@@ -2,17 +2,17 @@
 
 **Length:** about 10 minutes
 **Promise:** by the end, you can look at any VM and say what it collects, where it goes, and why something might be missing.
-**Status:** draft. The Linux and Windows demos worked on a landing zone on December 30, 2026. See [Check before recording](#check-before-recording).
+**Status:** draft. The earlier manual Linux and Windows filter tests worked on December 30, 2026; the revised one-link flow is checked offline only. See [Check before recording](#check-before-recording) and the [platform handoff](../../docs/platform-handoff.md).
 
 ## 0:00 Hook
 
-> **Screen:** VM > Extensions. AzureMonitorLinuxAgent, "Provisioning succeeded". Then query 2: rows for Heartbeat and InsightsMetrics, 0 for Syslog.
+> **Screen:** `vm-ep06-linux` > Extensions. AzureMonitorLinuxAgent, then query 1 for baseline data and query 2 for the missing run marker. If the Syslog table doesn't exist yet, say so.
 
 This VM looks perfectly healthy. The agent is installed. It checks in every minute, and I can see its CPU, memory and disk.
 
-There's also an error in its system log right now. And Azure has no idea.
+There's also an error in its system log right now. And it isn't in our workspace.
 
-The agent isn't broken. Nobody told it to collect logs.
+The agent isn't broken. None of the rules linked to this VM asked for syslog.
 
 ## 0:40 The three parts
 
@@ -32,15 +32,15 @@ One thing to clear up: your data does not flow *through* the rule. The agent dow
 
 ## 1:50 What your landing zone already gives you
 
-> **Screen:** the VM's rules, then each landing zone rule's data sources: `dcr-vmi`, `dcr-ct` and `dcr-mdfcsql`.
+> **Screen:** inherited `Deploy-VM-Monitoring`, then the existing rule sources from the handoff. Show `rg-ep06-ama-dcr` with `vm-ep06-win` and `vm-ep06-linux`.
 
 I didn't install that agent. Earlier in this series we deployed the landing zone, and its policies did it. They added the agent, gave it an identity, and linked this VM to two rules.
 
-So what do those rules collect? The first one collects performance for VM insights. The second one tracks changes, like new software. There's a third rule for Defender for SQL, and this VM doesn't use it.
+So what do those rules collect? In this landing zone, the first one collects performance for VM insights. The second one tracks changes, like new software. The platform also has a Defender for SQL rule; check which rules actually apply to the VM you're showing.
 
-**There are no Windows event logs, and no syslog.** If you assumed the landing zone was collecting your logs, go and check.
+**On these verified lab VMs**, no existing rule collects the Windows Application/System events or the Linux syslog messages we're about to show. Compare every linked rule's sources, filters, and destinations first. If a rule or another collector already covers the signal, reuse it. If we can't establish coverage, stop.
 
-So we'll add one rule. We won't touch the ones that are there.
+Only for the confirmed gap will we add a rule, using the existing agent, identity, and workspace.
 
 ## 3:15 Inside the new rule
 
@@ -58,25 +58,25 @@ And there's a bonus: this `transformKql` line. It filters data before it's store
 
 One rule to remember: **the DCR has to be in the same region as its workspace.** Workspaces in two regions means at least two rules.
 
-## 4:30 Demo: the rule exists, and nothing happens
+## 4:30 Demo: confirm the gap before changing anything
 
-> **Screen:** open `dcr-ep06-events` > Resources. Empty list.
+> **Screen:** the run-tagged “before association” message in the VM's journal. Compare query 1 with query 2 for the same run tag. Capture this before creating the rule.
 
-I've deployed the rule, and it has no machines. This is the mistake. Everything looks finished.
+Here's an error on the machine and a fresh heartbeat in the workspace. The message isn't there. The inventory also shows no matching collector. If the marker is already arriving, don't add the rule; show the existing collector instead.
 
-> **Screen:** the "before the rule" message in the VM's own syslog. Then query 2, with 0 for Syslog.
+> **Screen:** after approved deployment of the extra rule, open `dcr-ep06-events` > Resources in `rg-ep06-events-rule`. Neither lab VM is listed yet.
 
-Here's an error on the machine. I waited more than five minutes, and it never reached the workspace. The heartbeats did.
+Here's the extra rule with no machines linked. The rule alone won't collect anything from these VMs.
 
 ## 5:30 Demo: connect it
 
-> **Screen:** `lab/modules/events-association.bicep`. Then run the deployment with `ASSOCIATE_RULE=true`.
+> **Screen:** the [lab guide's association command](README.md#3-link-linux-only-then-prove-the-filter). Show the exact Linux VM and DCR, then confirm the single new link.
 
-Here's the whole fix. An association sits on the VM and points at a rule. That's it.
+Here's the whole fix. An association sits on the VM and points at a rule. I'm linking only Linux. Windows keeps its existing ALZ collection and we'll link this same rule to it next time.
 
 > **Screen:** cut. Run Command output showing `10-azuremonitoragent-omfwd.conf` in `/etc/rsyslog.d`.
 
-The agent picks up its rules on its own schedule. Here it took about three minutes. When this file appears, the agent has turned on syslog forwarding by itself.
+The agent needs time to pick up the rule. On this Ubuntu image the file is a forwarding check, not proof Azure received the new logs.
 
 > **Screen:** clip 1. Paste the two messages, cut the wait, then show both in the machine's log.
 
@@ -84,7 +84,7 @@ I'm writing two errors to this machine's own log. One I want to keep, and one is
 
 And both messages are in the log on the machine. Now let's see which one Azure kept.
 
-> **Screen:** clip 2. Query 3, with only "EP06 keep me".
+> **Screen:** clip 2. Query 2, with the same run tag. Expect only “EP06 keep me”. Show the actual result before narrating it.
 
 Just the one. The filter dropped the other before it was stored.
 
@@ -94,9 +94,9 @@ Use the level first. Filtering isn't always free: if a filter drops more than ha
 
 ## 7:15 Why small rules
 
-> **Screen:** the VM's three rules in a list, then [diagram 3](media/03-three-rules.png). The landing zone's two rules in gray, ours in blue.
+> **Screen:** the Linux VM's rule list, then [diagram 3](media/03-three-rules.png). Example: the landing zone's two rules in gray, ours in blue.
 
-This VM now follows three rules: two from the landing zone, and ours. That's three associations. Each one is one machine, one rule.
+Each association is one machine, one rule. In this example the Linux VM follows the two landing-zone rules it had before, plus one we just added.
 
 That's why I keep rules small. I added logs without editing anything the landing zone owns, so its next update won't overwrite my work.
 
@@ -112,7 +112,7 @@ That's why I keep rules small. I added logs without editing anything the landing
 
 Agent, rule, association. If something is missing, ask three questions. Is the agent installed? Does any rule ask for this data? Is there a line between them? If all three are fine and it's still missing, the silent VM video has the full set of checks.
 
-I linked this VM by hand. For two hundred, you wouldn't. Next time, policy links our rule the same way it links the landing zone's.
+I linked one Linux VM by hand. For two hundred, you wouldn't. Keep both VMs and this rule. In Episode 7, policy adds only this missing link to Windows. The ALZ baseline stays as it is.
 
 ---
 
@@ -120,13 +120,12 @@ I linked this VM by hand. For two hundred, you wouldn't. Next time, policy links
 
 - **Title:** Azure Monitor Agent Explained: DCRs and Associations
 - **Alternative:** Your Azure VM Agent Is Installed. So Where's the Data?
-- **Thumbnail:** [thumbnail.png](media/thumbnail.png). "Agent installed. No data." above a VM and a DCR with the association missing
+- **Thumbnail:** [thumbnail.png](media/thumbnail.png). “Heartbeat yes. Guest logs no.”
 - **Short:** "EP06 drop me" being dropped, as "Cut your Log Analytics bill with one line". Mention the 50% rule
-- **Review the thumbnail:** it was made for the first version, where the workspace was empty. Now heartbeats and performance arrive, and only the logs are missing
 
 ## Check before recording
 
-**Tested on December 30, 2026**, with one Linux and one Windows VM that landing zone policy had connected:
+**Prior test, December 30, 2026**, with one Linux and one Windows VM that landing zone policy had connected. These timings are historical, not expected timings for the revised path:
 
 - [x] A message logged before the link never reached the workspace, while heartbeats did
 - [x] The agent turned on syslog forwarding by itself, about 3 minutes after the link (one measurement)
@@ -138,16 +137,18 @@ I linked this VM by hand. For two hundred, you wouldn't. Next time, policy links
 **Still to do:**
 
 - [ ] Film clips 1 and 2 again at full size
+- [ ] Verify the revised sequence: exact resource IDs, Linux-only link, fresh keeper, Windows still baseline-only
 - [ ] Recheck the ALZ library in the week you record
 
 ## Sources
 
-Checked December 22, 2026. The DCR overview was rechecked on December 28, and the syslog, DCR structure and transformation pages on December 30.
+Original source checks: December 22–30, 2026. Association, DCR-region and syslog docs rechecked December 31, 2026.
 
 | Claim | Source |
 |---|---|
 | Rule and association definitions, many to many, data doesn't flow through the rule | [DCR overview](https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-rule-overview) |
-| Same region as the workspace, up to 5 minutes for first data | [Collect data from VMs](https://learn.microsoft.com/en-us/azure/azure-monitor/vm/data-collection) |
+| DCR in the same region as the destination workspace | [Create or edit a DCR](https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-rule-create-edit) |
+| Single association scoped to a target VM and pointing at a DCR ID | [DCR associations](https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-rule-associations) and [Azure CLI reference](https://learn.microsoft.com/en-us/cli/azure/monitor/data-collection/rule/association) |
 | Syslog collection, and the forwarding file the agent adds | [Collect Syslog events](https://learn.microsoft.com/en-us/azure/azure-monitor/vm/data-collection-syslog) |
 | Rule sections and `transformKql` | [DCR structure](https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-rule-structure) |
 | Charge when a filter drops more than 50% (waived for Analytics tables when Microsoft Sentinel is enabled) | [Transformations](https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-transformations) |

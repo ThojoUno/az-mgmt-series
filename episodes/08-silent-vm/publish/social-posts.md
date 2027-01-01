@@ -1,114 +1,44 @@
-# Episode 8 — social posts (draft kit)
+# Episode 8: social posts (draft kit)
 
-Drafts for review; nothing posts without the user's approval. Placeholders
-`VIDEO_URL` get replaced at publish time. Finalize after the video is
-recorded — see the checklist at the bottom.
+Drafts only. Replace `VIDEO_URL` after recording and get approval before posting. Source: the [script](../script.md) and [lab guide](../README.md).
 
-Source content: `script.md` (five-check method, four broken VMs),
-`description.md` (title + paste-ready YouTube description).
+## X/Twitter announcement
 
-## X/Twitter — announcement
+A green AMA extension doesn't tell you whether your event arrived. Start with two queries: a recent heartbeat for the VM, then the event you expected. Episode 8 walks through five checks on the existing ALZ workload, without changing it. VIDEO_URL #Azure
 
-The scariest VM in Azure is the silent one: agent installed, extension says
-Provisioning succeeded, no data. Five checks find the break, in order. Lab
-attached — the check script is read-only and works on your own VMs.
-VIDEO_URL #Azure
+## X/Twitter thread
 
-## X/Twitter — thread (6 posts, each ≤ 280 chars)
+1/ The VM is up. The log isn't there. Before reinstalling Azure Monitor Agent, check the exact VM and workspace. Is everything missing, or just one stream?
 
-1/ The Azure Monitor Agent shows Provisioning succeeded. The VM is silent.
-Reinstalling won't fix it.
+2/ No recent AMA heartbeat where you expect one? Check VM power and agent state, then identity, rule associations and network. An extension state is not a data verdict.
 
-Here's the five-check method I use on every silent VM. 🧵
+3/ A recent heartbeat but no workload event? Start with what the rule collects. Compare the local event with the selector, transform and route. Don't assume the first DCR sends your stream.
 
-2/ Check 0 — is there a heartbeat?
+4/ The checker reads Azure's inventory. It doesn't run commands on the VM or test ingestion. Use Logs to look for a fresh matching workload row in the intended table.
 
-Yes: the agent is installed, signed in, following some rule. Skip to check 5.
-
-No: work checks 1-4 in order and stop at the first break. Never reinstall
-first.
-
-3/ Checks 1-2 — agent and identity.
-
-Provisioning succeeded only means the extension was downloaded and registered.
-If the agent signs in with an identity its VM doesn't have, it fails with a
-token error.
-
-4/ Checks 3-4 — rule and network.
-
-An agent with no DCR association does nothing and never complains. The network
-break is invisible from the portal — test from inside the VM: control and
-ingestion endpoints, outbound 443.
-
-5/ Check 5 — what does the rule collect?
-
-A VM can have a heartbeat and still miss your logs. If the DCR's syslog
-facilities don't include 'user', app logs never leave the VM.
-
-6/ The full lab: four broken VMs in Bicep, plus a read-only check script you
-can run on your own Linux VMs.
-
-Repo: https://github.com/ThojoUno/az-mgmt-series/tree/main/episodes/08-silent-vm
-Video: VIDEO_URL
-
-Media: attach the thumbnail, or a demo screenshot from the actual lab — the
-heartbeat table with the broken VMs showing `none` works well for the hook
-post. One real screenshot, never a mock-up.
+5/ Episode 8 follows Episodes 6 and 7 on the same Windows and Linux VMs. The fault examples are illustrations; the lab doesn't change policy or break the workload. VIDEO_URL
 
 ## LinkedIn post
 
-The scariest VM in Azure is the silent one.
+The VM is running. The event you need isn't in Logs. Reinstalling the agent is a tempting first move, but it doesn't tell you where the event disappeared.
 
-The agent is installed. The extension says Provisioning succeeded. The policy
-is green. And there's no data.
+I start with the exact VM and the intended workspace. If a recent AMA heartbeat is missing, I check the agent, identity, rule associations and guest network path. If the heartbeat is fresh but the workload event is absent, I start with the fifth question: did the rule select and route that event?
 
-Most people's first move is to reinstall the agent. It usually doesn't help.
-
-In my latest video, four silent VMs, each broken differently, and the same
-five checks find every fault:
-
-First, is there a heartbeat? It cuts the search in half. If there is one, skip
-to check 5. If not, start at check 1:
-
-1. Is the extension actually registered? Provisioning succeeded only means the
-   package was downloaded.
-2. Is the agent signing in with an identity its VM doesn't have? Policy can
-   silently skip VMs that already have one — that's the trap.
-3. Is there a DCR association? An agent without a rule does nothing and never
-   complains.
-4. Can it get out? Test from inside the VM: outbound 443 to the control and
-   ingestion endpoints.
-5. Does the rule collect what you need? A heartbeat proves the agent is alive.
-   It doesn't prove your logs left the VM.
-
-The whole method is in the repo: four broken VMs in Bicep, a read-only check
-script, and the queries for each step.
+Episode 8 uses the Windows and Linux workload from Episodes 6 and 7 on the existing Azure landing zone. The checker reads Azure configuration and leaves guest checks and log queries explicit. The final check is a fresh event from that VM in the destination table. A heartbeat on its own doesn't get a pass.
 
 VIDEO_URL
 
-If you run Azure estates for clients, this is the troubleshooting method I
-reach for first.
-
-#Azure #AzureMonitor #LogAnalytics #MSPTips #DevOps
+#Azure #AzureMonitor #LogAnalytics
 
 ## Pinned comment (YouTube)
 
-The lab from this video: https://github.com/ThojoUno/az-mgmt-series/tree/main/episodes/08-silent-vm
+Lab guide, checker and queries: https://github.com/ThojoUno/az-mgmt-series/tree/HEAD/episodes/08-silent-vm
 
-`check-vm.sh` is read-only, so you can run it on your own Linux VMs. The lab
-costs money while it runs — use a test subscription and delete it the same day.
-
-Next up: patching every VM with one policy. What's the weirdest AMA break
-you've seen? Drop it below.
+Use the existing Episode 6/7 VMs in your approved test tenant. The checker only reads Azure's control plane; open the destination workspace to verify actual data. Next up: patching the existing workload.
 
 ## Finalize after recording
 
-- [ ] Replace `VIDEO_URL` in the announcement, thread post 6, and the
-  LinkedIn post.
-- [ ] Update chapter times in `description.md` to the edited video's times
-  (the script's timestamps are planned, not final).
-- [ ] Description's "add links to episodes 6 and 7" stays empty until those
-  videos exist — episode 8 publishes first by design.
-- [ ] Re-run the placeholder scan on the final text before posting.
-- [ ] Timing: YouTube live → X within the hour → LinkedIn same day.
-- [ ] Record the upload in `docs/upload-strategy.md`'s metrics loop.
+- [ ] Replace `VIDEO_URL` and check the chapters in [description.md](../description.md).
+- [ ] Link the published Episode 6 and 7 videos. Both precede Episode 8.
+- [ ] Use the current thumbnail or a real, redacted screenshot. Label any illustrative result on screen and in the caption.
+- [ ] Check signed-out URLs and get approval before posting.

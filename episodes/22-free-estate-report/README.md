@@ -5,7 +5,7 @@
 - [lab/](lab): the Bicep, and the runbook ([`Publish-EstateReport.ps1`](lab/Publish-EstateReport.ps1))
 - [queries/](queries): the report's queries, to try in Azure Resource Graph Explorer
 
-**Status:** the template compiles. The runbook has been tested with fake Azure responses. Nothing has been validated against Azure or deployed yet.
+**Status: hold for recording and deployment.** Use only the read-only queries with the existing test series environment for now. The web publisher has not been proven in Azure. Its authentication settings read does not use the documented `/list` route, and the runbook needs tests for assessment failures and warnings. Use synthetic data when validating access. See [App Service auth settings read API](https://learn.microsoft.com/en-us/rest/api/appservice/web-apps/get-auth-settings-v-2?view=rest-appservice-2024-11-01).
 
 ```text
 Automation runbook, daily ──reads──> Azure Resource Graph (updates and policy results)
@@ -21,7 +21,7 @@ Automation runbook, daily ──reads──> Azure Resource Graph (updates and p
 - You also need to be able to create an app registration and a security group. By default, members of a tenant can. If yours has turned that off, you need the Application Developer and Groups Administrator roles. Use a work or school account: Microsoft doesn't support this kind of deployment with a personal one.
 - **The report lists every VM in the subscription**, with the updates each one is missing. Use a test subscription.
 - **What it costs:** Automation, App Service, the app registration and the group all have an always-free option, and the lab uses it. A test VM costs money while it exists.
-- If you built the $0 landing zone from episode 0, use another subscription. Its policy blocks Automation accounts and App Service.
+- This is an optional extra after AMBA (episodes 10–11). Use the [platform handoff](../../docs/platform-handoff.md) and the existing [episode 9 workloads](../09-patch-with-policy/README.md). No new VM, workspace, periodic assessment policy, or alerts are needed.
 - Use Bash, with Azure CLI signed in to your test tenant. Azure Cloud Shell works. Run everything from this folder, in one terminal.
 - Allow about an hour, then come back two days later to look at the bill.
 
@@ -37,30 +37,13 @@ These should all print `Registered`:
 for p in Automation Web ManagedIdentity PolicyInsights Compute; do az provider show --namespace Microsoft.$p --query registrationState --output tsv; done
 ```
 
-## 1. Have something to report
+## 1. Check the existing data
 
-You need at least one running VM. If you have a test VM already, skip to step 3. The [episode 9 lab](../09-patch-with-policy/README.md) works too.
+Use the dedicated test subscription in Resource Graph Explorer and run [the report queries](queries/report.kql). Compare the existing episode 9 Windows or Linux VM with its last result in Azure Update Manager. The publisher reads assessment records; it does not initiate assessments. If there is no recent result, investigate the existing `Enable-AUM-CheckUpdates` assignment using episode 5/9. Don't assign another policy or deploy a VM for this report.
 
-1. Pick an older Windows image, so that updates are missing:
+## 2. Deploy (blocked until the status checks above pass)
 
-   ```bash
-   az vm image list --location eastus --publisher MicrosoftWindowsServer --offer WindowsServer --sku 2022-datacenter-g2 --all --query "[?sku=='2022-datacenter-g2'].version" --output tsv
-   ```
-
-2. Create the VM. It gets a public IP address so that it can reach Windows Update, and nothing can connect in:
-
-   ```bash
-   az group create --name rg-ep22-vm --location eastus
-   az vm create --resource-group rg-ep22-vm --name vm-ep22 --image "MicrosoftWindowsServer:WindowsServer:2022-datacenter-g2:<version from the list>" --size Standard_B2as_v2 --admin-username azureuser --admin-password "$(openssl rand -base64 24)aA1!" --public-ip-sku Standard --nsg-rule NONE
-   ```
-
-3. Check it for updates. This only looks. It doesn't install anything:
-
-   ```bash
-   az vm assess-patches --resource-group rg-ep22-vm --name vm-ep22
-   ```
-
-## 2. Deploy
+The remaining steps document the intended test, not a ready-to-run lab.
 
 ```bash
 az deployment sub what-if --name ep22-lab --location eastus --parameters lab/main.bicepparam
@@ -129,8 +112,8 @@ Removing someone from the group works the same way in reverse. They lose access 
 ## 6. Read the report
 
 - **Not checked** isn't good news. It means there's no result from the last seven days. A VM has to be running to be checked.
-- **Policies failed** should include *VMs should check for updates every day*, unless periodic assessment is on. Policy can take a while to look at a new assignment. To hurry it, run `az policy state trigger-scan --resource-group rg-ep22-vm`, then run the report again.
-- To turn on daily checks, set `Enable periodic assessment` in Update Manager, or use policy as in [episode 9](../09-patch-with-policy/README.md).
+- **Policies failed** shows visible noncompliant VM policy state. It is not a complete compliance inventory if the reader cannot see inherited policy metadata. Compare with the actual ALZ assignment in Azure Policy; the report does not assign or modify it.
+- Periodic assessment belongs to ALZ. Patch schedules are separate, as covered in [episode 9](../09-patch-with-policy/README.md).
 
 ## 7. Check the bill
 
@@ -171,12 +154,11 @@ A list of unpatched servers is useful to an attacker, so know what you have.
 
 ## Clean up
 
-1. Remove the runbook's Reader role and the policy assignment. They aren't in the resource group:
+1. Remove the runbook's own Reader role at subscription scope:
 
    ```bash
    PRINCIPAL="$(az resource show --resource-group rg-estate-report --resource-type Microsoft.Automation/automationAccounts --name "$ACCOUNT" --query identity.principalId --output tsv)"
    az role assignment delete --assignee "$PRINCIPAL" --role Reader --scope "/subscriptions/$SUB_ID"
-   az policy assignment delete --name estate-periodic-check
    ```
 
 2. Delete the app registration and the group. They belong to the tenant, not the subscription:
@@ -186,9 +168,8 @@ A list of unpatched servers is useful to an attacker, so know what you have.
    az ad group delete --group "$READERS"
    ```
 
-3. Delete the resource groups. Skip the second one if you used your own VM:
+3. Delete only the report's resource group. Leave the workload, ALZ and AMBA in place:
 
    ```bash
    az group delete --name rg-estate-report
-   az group delete --name rg-ep22-vm
    ```

@@ -1,17 +1,19 @@
-// Run these in Azure Resource Graph Explorer.
-
-// 2. What happened in each patch run? Kept for 30 days.
-patchinstallationresources
-| where type =~ 'microsoft.compute/virtualmachines/patchinstallationresults'
-| extend vmId = tostring(split(tolower(id), '/patchinstallationresults/')[0])
-| where vmId contains '/rg-ep09-patching/'
-| project VM = tostring(split(vmId, '/')[-1]), Status = tostring(properties.status), Installed = toint(properties.installedPatchCount), Failed = toint(properties.failedPatchCount), Pending = toint(properties.pendingPatchCount), Reboot = tostring(properties.rebootStatus), StartedBy = tostring(properties.startedBy), Finished = todatetime(properties.lastModifiedDateTime)
-| order by Finished desc
-
-// 3. Did the last assessment work? Kept for 7 days.
-patchassessmentresources
-| where type =~ 'microsoft.compute/virtualmachines/patchassessmentresults'
-| extend vmId = tostring(split(tolower(id), '/patchassessmentresults/')[0])
-| where vmId contains '/rg-ep09-patching/'
-| project VM = tostring(split(vmId, '/')[-1]), Status = tostring(properties.status), Updates = properties.availablePatchCountByClassification, Checked = todatetime(properties.lastModifiedDateTime)
-| order by VM asc
+// Azure Resource Graph Explorer: select only the Episode 6 workload subscription.
+// Begin with Episode 9 maintenance runs, then match per-VM installation results by run ID.
+// A run with no matching install row is not evidence that updates were installed.
+maintenanceresources
+| where type =~ 'microsoft.maintenance/applyupdates'
+| extend VmId = tolower(tostring(properties.resourceId)), Schedule = tostring(split(tostring(properties.maintenanceConfigurationId), '/')[-1]), RunId = tolower(tostring(properties.correlationId))
+| where VmId contains '/resourcegroups/rg-ep06-ama-dcr/providers/microsoft.compute/virtualmachines/'
+| where Schedule in~ ('mc-ep09-dev', 'mc-ep09-prod') and isnotempty(RunId)
+| project VmId, Schedule, RunId, WindowStart = todatetime(properties.startDateTime), WindowEnd = todatetime(properties.endDateTime)
+| join kind=leftouter (
+    patchinstallationresources
+    | where type =~ 'microsoft.compute/virtualmachines/patchinstallationresults'
+    | where resourceGroup =~ 'rg-ep06-ama-dcr'
+    | extend VmId = tostring(split(tolower(id), '/patchinstallationresults/')[0]), RunId = tolower(tostring(properties.maintenanceRunId))
+    | where isnotempty(RunId)
+    | project VmId, RunId, InstallRecordId = id, Status = tostring(properties.status), Installed = toint(properties.installedPatchCount), Failed = toint(properties.failedPatchCount), Reboot = tostring(properties.rebootStatus)
+  ) on VmId, RunId
+| project VM = tostring(split(VmId, '/')[-1]), Schedule, RunId, WindowStart, WindowEnd, Status = iff(isempty(InstallRecordId), 'No matching install result', Status), Installed, Failed, Reboot
+| order by WindowStart desc, VM asc

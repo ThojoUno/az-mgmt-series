@@ -1,10 +1,12 @@
 # Empty Tenant to Managed Landing Zone
 
-Working outline. The Azure Landing Zones (ALZ) accelerator is the foundation, and every later episode adds one layer to it. Azure Monitor Baseline Alerts (AMBA) is the top layer. **Release order: 8, 9, then 0 to 7,** then the rest in order. Episode numbers don't change.
+**Core release order:** 1 to 13. Episode 1 is a read-only preview filmed after episode 11. Episode 4 deploys the Azure Landing Zones (ALZ) accelerator. No dependent lab comes before it. Episode 10 applies or verifies Azure Monitor Baseline Alerts (AMBA) on that same platform. Episodes 0 and 22 are optional extras after 11; their numbers do not determine placement.
+
+The [platform handoff](platform-handoff.md) is the contract between episodes. Reuse what ALZ or AMBA already owns. If baseline coverage is missing, return to the owning episode rather than deploying a second copy.
 
 | # | Episode | Layer | Viewer ends up with |
 |---|---|---|---|
-| 0 | How much of a landing zone can you build for $0? | Standalone | A governed, monitored subscription with no bill |
+| 0 | What does our Azure landing zone actually cost? | Optional, read-only | A cost breakdown of the existing ALZ/AMBA platform |
 | 1 | The finished environment | All | A reason to watch the rest |
 | 2 | Plan your landing zone | Foundation | A one-page decision sheet: hierarchy, subscriptions, naming and tags |
 | 3 | Accelerator prerequisites and bootstrap | Foundation | Identities, repo and pipelines |
@@ -14,25 +16,25 @@ Working outline. The Azure Landing Zones (ALZ) accelerator is the foundation, an
 | 6 | What ALZ monitors, and what it misses | Monitoring | ALZ's DCRs explained, plus a rule for event logs and syslog |
 | 7 | Monitoring at scale with policy, identity and remediation | Monitoring | Old and new VMs that onboard through policy |
 | 8 | Why is my VM not reporting? | Monitoring | A troubleshooting method |
-| 9 | **Patch every VM with policy** | Patching | Patch rings and failure alerts |
+| 9 | Patch Azure VMs with policy | Patching | Verified assessment inheritance, opt-in patch rings and installation evidence |
 | 10 | Deploying Azure Monitor Baseline Alerts | Alerts | Baseline alerts across the estate |
 | 11 | Tuning AMBA: thresholds, routing, noise | Alerts | Alerts people act on |
 | 12 | Onboarding a new workload | All | Proof that it works together |
 | 13 | Day 2: upgrades, drift and cost | All | A platform they can maintain |
 | 22 | A free daily report on your VMs | Patching | One private page showing what needs patching |
 
-Episode 22 stands alone and works best after 9. Numbers 14 to 21 are held for the [roadmap proposal](roadmap-expansion.md).
+Episode 22 reuses the episode 9 assessment data and existing policy state. It is an optional extra after 11, on hold pending report and access verification. Numbers 14 to 21 are held for the [roadmap proposal](roadmap-expansion.md).
 
 **Later:** aumAccelerator v2 code walkthrough, and Enterprise Policy as Code.
 
 ## Order
 
-- **Episodes 8 and 9 come first.** Their labs work without the landing zone, so they test demand early.
-- **Build and record the rest of 2 to 11 in order.** Each lab starts from the environment the previous episode left behind. Episode 6 needs the landing zone from episodes 3 to 5.
-- **Record episode 1 after episode 11, and publish it before episode 2.** It shows the finished environment.
-- **Episode 0 stands alone.** It builds a small model by hand to show what's free, not the ALZ platform, and no later episode needs it. Its lab needs its own empty subscription, because its policy blocks changes to VMs.
-- **The bonus episode follows episode 5** and isn't needed for any later episode.
-- **Each episode still solves one problem.** Open with that problem, then recap the platform in a sentence or two for viewers who arrive from search.
+- **Build and record episodes 2 to 13 in dependency order.** Run the ALZ accelerator in episode 4. Check its effective configuration in episode 5 before using it in workload lessons.
+- **Record episode 1 after episode 11 and publish it before episode 2.** It tours the finished environment without changing anything.
+- **Episodes 6–9 use the same landing zone.** Keep a named disposable workload group and the episode 6 rule for later verification. Episode 8 is a symptom-first video, not a standalone deployment.
+- **Deploy or verify AMBA in 10, then tune it in 11.** If it already exists, inspect and configure the owning assignments instead of redeploying them. No earlier episode installs parallel baseline alerts.
+- **The tooling bonus follows episode 5.** Episode 0 is a read-only billing walkthrough after 11. Episode 22 is a separate reporting exercise, not a prerequisite.
+- **Each episode solves one problem.** Point search viewers to the required owning episode and state what to check before proceeding.
 
 ## What each layer adds
 
@@ -40,8 +42,8 @@ Episode 22 stands alone and works best after 9. Numbers 14 to 21 are held for th
 |---|---|---|
 | Tagging | No tag policies assigned by default | Policies for the required tags |
 | Monitoring | Workspace, agent identity, DCRs for VM insights, change tracking and Defender for SQL, and the policy that installs the agent and connects VMs | A DCR for Windows events and syslog, and the policy that connects it |
-| Patching | A check for missing updates (`Enable-AUM-CheckUpdates`) | Patch rings, schedules and failure alerts |
-| Alerts | Nothing | AMBA. Its VM heartbeat alert needs the agent data from episodes 6 to 8 |
+| Patching | A check for missing updates (`Enable-AUM-CheckUpdates`) if enabled | Patch rings and schedule assignments; verify actual run history separately |
+| Alerts | Inventory the enabled configuration, including `Deploy-SvcHealth-BuiltIn` if present | AMBA for selected missing baseline coverage. The VM heartbeat alert needs working AMA telemetry; not every alert type needs AMA |
 
 ## One subscription
 
@@ -126,8 +128,8 @@ Work in this order:
 
 1. **Done: trial the templates.** This gave us tested settings, timings and screenshots for episodes 4 and 5. Deploying from the command line isn't the install method to teach.
 2. **Done: rehearse the bootstrap and pipelines** in a private Azure DevOps project. The first deployment took 60 minutes. Placing the subscription through a second pull request took 54.
-3. **Write the episode 2 decision sheet**, using the settings both runs needed.
-4. **Write the three install guides** from what happened in both runs. Show Azure DevOps on screen and explain what differs on GitHub.
+3. **Complete the episode 2 decision sheet privately**, using the settings both rehearsals needed.
+4. **Rehearse the published episode 3–5 guides** in a dedicated lab. Show Azure DevOps on screen; describe GitHub as an alternative, not an equivalent tested path.
 
 ## Bonus episode: Teach Claude Code the ALZ accelerator
 
@@ -147,29 +149,21 @@ The skill is in [.claude/skills/alz-accelerator](../.claude/skills/alz-accelerat
 
 **Before recording:** test the skill on a second person's setup, and recheck versions, prices and links.
 
-## Episodes 6 to 8: rework
+## Episodes 6 to 8: one monitoring path
 
-The merged drafts build their own workspace, rules and policy assignment. Move them onto the platform from episodes 4 and 5.
-
-| Episode | Keep | Change |
+| Episode | Starting state | Lesson and handoff |
 |---|---|---|
-| 6 | The agent, rule and association explanation, and the event filter demo | **Reworked on December 30, 2026.** It starts from ALZ's three DCRs and adds one rule for events and syslog. Both the Linux and Windows halves are tested |
-| 7 | Two identities, and remediating existing VMs | Use the `Deploy-VM-Monitoring` assignment that's already there. Assign only the policy for the new rule |
-| 8 | The five checks and `check-vm.sh` | Break VMs that the landing zone onboarded |
+| 6 | ALZ logging, identity, DCRs and monitoring inheritance verified | Use disposable Windows and Linux workloads. Explain the baseline, then add one event/syslog DCR. Prove exactly one intended signal in the shared workspace. Retain the VMs and new rule for 7 and 8. |
+| 7 | Episode 6 rule and shared workspace | Use policy for only the new association. Show inherited `Deploy-VM-Monitoring` alongside the narrower custom addition. Prove an existing VM can remediate; show what is expected for a new eligible VM. |
+| 8 | Policy-onboarded VMs and known-good signals | Diagnose existing VMs with the five checks. Use labeled failure examples, then prove heartbeat and the expected payload on the current workload. Do not create a second workspace, identity, agent or DCR. |
 
-## Episode 9: Patch every VM with policy
+## Episode 9: Patch Azure VMs with policy
 
-**Promise:** by the end, a new VM joins the right patch ring without anyone touching it.
+Use the existing workload and effective `Enable-AUM-CheckUpdates`; don't reassign assessment. Keep the Patch Tuesday calendar hook. Add only missing, tag-scoped maintenance scheduling. Show a tagged and untagged case, then distinguish assessment records, effective schedule, and actual installation history. Do not install alert rules or routing here. Use an explicitly approved test window, and show a live installation outcome only after a run has occurred.
 
-1. **Hook:** open a calendar for July 2026. "Second Wednesday" is the 8th and Patch Tuesday is the 14th. My own accelerator had this bug.
-2. **How it fits together:** assessment, maintenance configuration, assignment. It doesn't need the Azure Monitor Agent.
-3. **What ALZ already gives you:** find the `Enable-AUM-CheckUpdates` assignment. Assessment is covered, scheduling is not.
-4. **Build the rings:** dev the day after Patch Tuesday, prod seven days later.
-5. **Deploy safely:** `DoNotEnforce`, review compliance, then `Default`.
-6. **Prove it:** create a VM and watch policy attach it, then remediate an existing VM.
-7. **Break it:** cause a failed patch run and show the alert arriving.
-8. **Set up AMBA for later:** why v1's alert processing rule would have caught every AMBA alert too.
+## Episodes 10 to 13: verify operations on the same platform
 
-**Demo needs:** a test tenant, one Windows VM, one Linux VM, one Arc server, and a patch run completed before recording.
-
-**Short:** "The Patch Tuesday bug in my own accelerator", cut from the hook.
+- **10 — AMBA:** Inventory existing rules and policy ownership, including ALZ's Service Health configuration. Use the upstream ALZ pattern for identified gaps, or reuse the deployed pattern. Prove a selected rule and delivery; do not layer a second baseline.
+- **11 — Tune:** Change one threshold and one route or suppression in the owning configuration. Verify a target notification and one unrelated control. Don't assume every Update Manager failure signal is covered by AMBA.
+- **12 — Onboard:** Put one new disposable VM in the same Online workload resource group. Check the existing episode 7/9 assignments and their enforcement mode first; if approved, update the existing assignment to enforce, or show an explicitly scoped remediation and label it as such. Prove governance, fresh telemetry, patch schedule and alert coverage. A new subscription or scope is a walkthrough only.
+- **13 — Day 2:** Show one pinned upgrade through the owning pipeline and one reversible drift fix. Inspect costs without rebuilding. Retire just the resources owned by the exercises, not the platform.

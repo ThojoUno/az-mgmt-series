@@ -3,7 +3,7 @@
 **Length:** about 11 minutes
 **Problem it solves:** nobody can say which servers are unpatched today without signing in to several places.
 **Promise:** by the end, one private web page answers that every morning, for free, and only the right people can open it.
-**Status:** draft. The Bicep compiles and the runbook passes tests with fake Azure responses. It hasn't been validated against Azure or deployed. Everything marked 🔶 needs a real run. See [Check before recording](#check-before-recording).
+**Status:** hold for recording and deployment; the web publisher needs access and status verification. The read-only queries reuse the landing zone’s assessment and policy data after episode 9. No additional policy or monitoring is deployed. See the [lab guide](README.md).
 
 ## 0:00 Hook
 
@@ -23,7 +23,7 @@ Three parts, and a lock.
 
 A **runbook** in Azure Automation. That's a PowerShell script on a timer. You get five hundred free minutes a month.
 
-It asks **Azure Resource Graph** what's wrong. No Azure Monitor Agent, and no log workspace to pay for.
+It asks **Azure Resource Graph** what's wrong. The report reads Update Manager and Azure Policy; it doesn’t need a new agent or workspace.
 
 It publishes to **App Service**, on the Free plan. That's normally for web apps, but one page is fine.
 
@@ -87,7 +87,7 @@ One more thing, because it usually goes wrong a year later. An app like this nor
 
 What if somebody turns sign-in off next month, to test something? The runbook would happily publish my shopping list to the internet.
 
-So it checks first. It reads the settings: one tenant, and at least one group. Then it visits the page like a stranger would, and expects to be told to sign in. If either check fails, it takes yesterday's report down and stops. **No lock, no data.**
+So it checks first. It reads the settings: one tenant, and at least one group. Then it visits the page like a stranger would, and expects to be told to sign in. The design checks before and after publishing. Removal of an old page is best effort; a failed settings read or failed removal is not a guarantee that the page is blank. Prove the intended group access before trusting this design with any data.
 
 After it publishes, it checks again.
 
@@ -149,7 +149,7 @@ Each run takes about *(real number)* minutes. Every day for a month, that's well
 
 One page, every morning. What's missing, what failed, and what nobody checked. And only the right people can open it.
 
-If yours has a lot in that last group, watch the patching video next. That's how you get every VM checked and patched without doing it by hand.
+If many machines have no recent record, return to the policy and patching lessons. Check effective ALZ assessment first; a maintenance schedule controls installation, not whether an assessment record exists.
 
 ---
 
@@ -184,7 +184,7 @@ Nothing below has been proven in a real deployment. Change the script if any tur
 
 - [ ] All three queries return what the portal shows. Look for policies assigned at a management group, which may show their short name
 - [ ] A VM with no recent check shows as "Not checked"
-- [ ] The audit policy in `main.bicep` is the one called "Machines should be configured to periodically check for missing system updates". Its ID comes from a link in Microsoft's docs
+- [ ] Confirm the results against existing ALZ assessment and inherited policy data. Do not create an audit assignment just to make the report populate.
 
 **The bill**
 

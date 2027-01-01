@@ -38,17 +38,7 @@ module reader 'br/public:avm/res/authorization/role-assignment/sub-scope:0.1.1' 
   }
 }
 
-// Built-in, audit only: which VMs never check for updates by themselves?
-module periodicCheck 'br/public:avm/res/authorization/policy-assignment/sub-scope:0.1.0' = {
-  name: 'ep22-periodic-check'
-  params: {
-    name: 'estate-periodic-check'
-    displayName: 'Estate report: VMs should check for updates every day'
-    policyDefinitionId: '/providers/Microsoft.Authorization/policyDefinitions/bd876905-5b84-4f73-ab2d-2e7a7c4568d9'
-    managedIdentities: {} // Audit changes nothing, so it doesn't need an identity
-    location: location
-  }
-}
+// Reuse existing ALZ assessment and policy state. The report assigns no policy.
 
 output siteName string = lab.outputs.siteName
 output siteHost string = lab.outputs.siteHost

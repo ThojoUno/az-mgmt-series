@@ -9,6 +9,16 @@ permissions:
   contents: read
 
 jobs:
+  continuity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check episode ownership and order
+        run: |
+          python3 -m unittest discover -s tests -v
+          python3 -m unittest discover -s episodes/08-silent-vm/tests -v
+          bash -n episodes/08-silent-vm/lab/check-vm.sh
+
   bicep:
     runs-on: ubuntu-latest
     steps:
@@ -17,8 +27,18 @@ jobs:
         run: |
           az bicep install
           echo "$HOME/.azure/bin" >> "$GITHUB_PATH"
-      - name: Lint
-        run: bicep lint accelerators/azure-update-manager/main.bicep
-      - name: Test
+      - name: Lint Bicep and restore pinned modules
+        run: |
+          bicep lint accelerators/azure-update-manager/main.bicep
+          bicep lint episodes/06-ama-dcr/lab/main.bicep
+          bicep lint episodes/06-ama-dcr/lab/events-rule.bicep
+          bicep lint episodes/07-ama-at-scale/lab/policy.bicep
+          bicep lint episodes/09-patch-with-policy/lab/main.bicep
+          bicep lint episodes/22-free-estate-report/lab/main.bicep
+      - name: Test monitoring deployment scopes
+        run: |
+          python3 -m unittest discover -s episodes/06-ama-dcr/lab -v
+          python3 -m unittest discover -s episodes/07-ama-at-scale/lab -v
+      - name: Test scheduling and the standalone accelerator
         shell: pwsh
-        run: Invoke-Pester -Path accelerators -Output Detailed -CI
+        run: Invoke-Pester -Path @('accelerators', 'episodes/09-patch-with-policy/tests') -Output Detailed -CI

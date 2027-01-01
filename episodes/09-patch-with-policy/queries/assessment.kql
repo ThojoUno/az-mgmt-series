@@ -1,0 +1,8 @@
+// Azure Resource Graph Explorer: select only the Episode 6 workload subscription.
+// Latest assessment inventory; this does not show a schedule or installation.
+patchassessmentresources
+| where type =~ 'microsoft.compute/virtualmachines/patchassessmentresults'
+| where resourceGroup =~ 'rg-ep06-ama-dcr'
+| extend VmId = tostring(split(tolower(id), '/patchassessmentresults/')[0])
+| project VM = tostring(split(VmId, '/')[-1]), Status = tostring(properties.status), AvailableUpdates = properties.availablePatchCountByClassification, LastChecked = todatetime(properties.lastModifiedDateTime)
+| order by VM asc

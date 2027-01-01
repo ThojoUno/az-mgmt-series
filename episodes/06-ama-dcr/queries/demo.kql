@@ -1,27 +1,23 @@
-// 1. Is the VM reporting? The landing zone's own rules provide this.
-Heartbeat
-| where Computer startswith "ep06"
-| summarize LastHeartbeat = max(TimeGenerated) by Computer, OSType, Version
+// Run in the existing ALZ shared workspace. Select one query at a time.
 
-// 2. Healthy VM, missing logs. Before the new rule is linked, expect rows for the first two and 0 for the others.
-union isfuzzy=true
-    (Heartbeat | where Computer startswith "ep06" | summarize Rows = count() | extend Table = "Heartbeat"),
-    (InsightsMetrics | where Computer startswith "ep06" | summarize Rows = count() | extend Table = "InsightsMetrics"),
-    (Syslog | where Computer startswith "ep06" | summarize Rows = count() | extend Table = "Syslog"),
-    (Event | where Computer startswith "ep06" | summarize Rows = count() | extend Table = "Event")
-| project Table, Rows
+// 1. Verify recent ALZ baseline data for the two lab VMs.
+union withsource=Table Heartbeat, InsightsMetrics
+| where TimeGenerated > ago(30m)
+| where _ResourceId endswith '/resourceGroups/rg-ep06-ama-dcr/providers/Microsoft.Compute/virtualMachines/vm-ep06-linux'
+    or _ResourceId endswith '/resourceGroups/rg-ep06-ama-dcr/providers/Microsoft.Compute/virtualMachines/vm-ep06-win'
+| summarize Rows = count(), Latest = max(TimeGenerated) by Table, Computer, _ResourceId
 
-// 3. Which Linux messages arrived? Expect "EP06 keep me" only.
+// 2. Paste this run's exact marker, before and after linking Linux.
+// If Syslog does not exist on the first run, report that separately.
+let runTag = 'REPLACE_WITH_RUN_TAG';
 Syslog
-| where SyslogMessage has "EP06"
+| where TimeGenerated > ago(1h)
+| where _ResourceId endswith '/resourceGroups/rg-ep06-ama-dcr/providers/Microsoft.Compute/virtualMachines/vm-ep06-linux'
+| where SyslogMessage contains_cs runTag
 | project TimeGenerated, Delay = ingestion_time() - TimeGenerated, Computer, SeverityLevel, SyslogMessage
+| order by TimeGenerated desc
 
-// 4. Which Windows events arrived? Expect ID 100 and no ID 999.
-Event
-| where Source == "EP06"
-| project TimeGenerated, Computer, EventLog, EventID, EventLevelName, RenderedDescription
-
-// 5. What is each table costing us?
+// 3. Optional: workspace-wide billable volume, not just these VMs.
 Usage
 | where TimeGenerated > ago(1d) and IsBillable
 | summarize MB = round(sum(Quantity), 2) by DataType

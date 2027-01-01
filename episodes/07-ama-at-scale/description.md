@@ -1,51 +1,41 @@
 # Episode 7: video description
 
-Before you publish:
-
-- Replace the chapter times. These are the planned times from the script, not the edited video.
-- Check the text against the deployed lab. The script's [Check before recording](script.md#check-before-recording) list isn't done yet.
-- Open the repo links while signed out.
-- Release order: this comes after episode 6. Add links to the episode 6 and 8 videos.
+Before publishing: update chapter times, use the recorded results rather than the expected results, and add links to Episodes 6 and 8.
 
 ## Title
 
-Onboard Azure VMs to Azure Monitor with Azure Policy
+Associate an existing Azure Monitor DCR at scale with Azure Policy
 
 ## Description
 
 ```text
-Two servers in the same resource group, under the same policy. One set up its own monitoring. The other has no agent, no rules and no data. The difference is which one was created first.
-
-In this video we use Azure Policy to give new VMs an identity, the Azure Monitor Agent and their data collection rules. Then we go back for the VMs that were there before the policy.
+Two Azure VMs already have the Azure Monitor Agent. Only one has the extra data collection rule that collects Windows events and Linux syslog. Let's close that gap without reinstalling the agent or rebuilding our Azure landing zone.
 
 You'll learn how to:
-- Assign the built-in monitoring initiative from code, with the roles it needs
-- Tell the policy's identity and the agent's identity apart
-- Add extra data collection rules, one small assignment each
-- Remediate existing VMs in the right order
-- Find VMs that policy calls compliant but whose agent can't sign in
+- Reuse the DCR and shared workspace already in your test landing zone
+- Assign built-in policies that create only an association to that rule
+- Separate a policy assignment's identity from the agent's existing identity
+- Remediate an existing VM and understand what happens on an in-scope create or update
+- Prove a fresh Windows event and a fresh Linux syslog message reached the workspace
 
 CHAPTERS
-0:00 Same policy, different result
-0:40 What we're automating
-1:40 Two identities, two jobs
-3:10 The policy assignment
-5:00 Demo: a new VM
-6:40 Demo: the VM you already had
-8:20 Compliant doesn't mean reporting
-9:30 If you have a landing zone
-10:30 Wrap
+0:00 Both VMs have an agent. One is missing a rule.
+0:50 Use what the landing zone already deployed
+2:00 Two identities, two jobs
+3:15 Assign the link, not the initiative
+4:30 Remediate the existing Windows VM
+6:20 Compliant isn't the same as reporting
+7:30 Wrap
 
 TRY THE LAB
-Bicep code, lab guide, remediation script and queries:
+Bicep, lab guide and queries:
 https://github.com/ThojoUno/az-mgmt-series/tree/HEAD/episodes/07-ama-at-scale
-The lab costs money while it runs and grants roles on the whole subscription. Use a test subscription, and follow the cleanup steps the same day.
+Continue in the test landing zone from Episodes 4–6. This lab has no new VMs or workspace. The retained resources and their telemetry may still incur charges; follow the lab guide for retention and cleanup.
 
 MICROSOFT DOCS
-Install the agent with Azure Policy: https://learn.microsoft.com/azure/azure-monitor/agents/azure-monitor-agent-policy
-Assign managed identities with policy: https://learn.microsoft.com/entra/identity/managed-identities-azure-resources/how-to-assign-managed-identity-via-azure-policy
-Remediate non-compliant resources: https://learn.microsoft.com/azure/governance/policy/how-to/remediate-resources
-VM insights Map retirement: https://learn.microsoft.com/azure/azure-monitor/vm/vminsights-maps-retirement
+DCR associations: https://learn.microsoft.com/azure/azure-monitor/data-collection/data-collection-rule-associations
+Remediation: https://learn.microsoft.com/azure/governance/policy/how-to/remediate-resources
+Azure Policy DeployIfNotExists: https://learn.microsoft.com/azure/governance/policy/concepts/effect-deploy-if-not-exists
 
 #Azure #AzurePolicy #AzureMonitor
 ```

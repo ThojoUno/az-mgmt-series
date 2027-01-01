@@ -1,88 +1,136 @@
 #!/usr/bin/env bash
-# Finds the first broken link between a VM and its Log Analytics workspace. Changes nothing.
-# Usage: ./check-vm.sh <resource-group> <vm-name>
+# Azure VM control-plane inventory. Does not run commands in the guest or query logs.
 set -euo pipefail
 
-resource_group="${1:?Usage: check-vm.sh <resource-group> <vm-name>}"
-vm_name="${2:?Usage: check-vm.sh <resource-group> <vm-name>}"
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-first_break=""
+if [[ $# != 2 || -z "$1" || -z "$2" ]]; then
+  echo 'Usage: check-vm.sh <resource-group> <vm-name>' >&2
+  exit 2
+fi
+: "${AZURE_CONFIG_DIR:?Set AZURE_CONFIG_DIR to the approved test-tenant CLI profile.}"
+for tool in az jq; do
+  command -v "$tool" >/dev/null || { printf 'Required tool not found: %s\n' "$tool" >&2; exit 2; }
+done
 
-arm() { az rest --method get --url "$1" --query "$2" --output tsv; }
-ok() { printf '  %-10s ok     %s\n' "$1" "$2"; }
-bad() { printf '  %-10s BREAK  %s\n' "$1" "$2"; first_break="${first_break:-$1: $3}"; }
-lower() { tr '[:upper:]' '[:lower:]'; }
-finish() {
-  echo
-  echo "First break: ${first_break:-none found. Check that the rule collects the data you expect.}"
-  exit 0
+incomplete=0
+azure() { AZURE_CONFIG_DIR="$AZURE_CONFIG_DIR" az "$@"; }
+arm() { azure rest --method get --url "$1" --output json; }
+report() { printf '  %-9s %s\n' "$1" "$2"; }
+unknown() { report "$1" "UNKNOWN: $2"; incomplete=1; }
+
+# ARM list operations can return continuation links. Emit all items as JSON lines
+# and fail the list as a whole if any page could not be read or parsed.
+arm_list() {
+  local url="$1" page
+  while [[ -n "$url" ]]; do
+    page=$(arm "$url") || return 1
+    jq -ec '.value | if type == "array" then . else error("Expected a list response") end' <<<"$page" >/dev/null || return 1
+    jq -c '.value[]' <<<"$page" || return 1
+    url=$(jq -r '(.nextLink // "") | if type == "string" then . else error("Invalid nextLink") end' <<<"$page") || return 1
+  done
 }
 
-vm_id="$(az vm show --resource-group "$resource_group" --name "$vm_name" --query id --output tsv)"
-echo "$vm_name"
+if ! vm_id=$(azure vm show --resource-group "$1" --name "$2" --query id --output tsv) || [[ -z "$vm_id" ]]; then
+  unknown VM 'could not resolve the VM in this subscription; check scope and read access.'
+  exit 1
+fi
+printf '%s\n%s\n' 'Azure control-plane inventory (not a health verdict)' "$vm_id"
 
-# 1. Agent -------------------------------------------------------------------------------
-IFS='|' read -r power region os < <(arm "$vm_id?api-version=2025-04-01&\$expand=instanceView" \
-  "join('|', [properties.instanceView.statuses[?starts_with(code, 'PowerState/')].code | [0] || 'unknown', location, properties.storageProfile.osDisk.osType])")
-if [[ "$power" != PowerState/running ]]; then bad Agent "the VM isn't running ($power)" "start the VM"; finish; fi
-
-agent="$(arm "$vm_id/extensions?api-version=2025-04-01" \
-  "value[?properties.publisher=='Microsoft.Azure.Monitor' && starts_with(properties.type, 'AzureMonitor')].join('|', [properties.provisioningState, properties.settings.authentication.managedIdentity.\"identifier-name\" || 'none', properties.settings.authentication.managedIdentity.\"identifier-value\" || 'none']) | [0]")"
-if [[ -z "$agent" || "$agent" == None ]]; then bad Agent "not installed" "install the Azure Monitor Agent"; finish; fi
-IFS='|' read -r state id_type id_value <<<"$agent"
-if [[ "$state" == Succeeded ]]; then ok Agent "extension $state"; else bad Agent "extension $state" "read the extension's error in the portal"; fi
-
-# 2. Identity ----------------------------------------------------------------------------
-case "$id_type" in
-  mi_res_id) field="keys(@)" ;;
-  client_id) field="values(@)[].clientId" ;;
-  object_id) field="values(@)[].principalId" ;;
-  *) field="" ;;
-esac
-identities='(identity.userAssignedIdentities || `{}`)'
-if [[ -n "$field" ]]; then
-  # The agent asks for one identity by name, so that one has to be on the VM.
-  on_vm="$(arm "$vm_id?api-version=2025-04-01" "$identities | $field" | lower)"
-  if grep -Fxq -- "$(lower <<<"$id_value")" <<<"$on_vm"; then
-    ok Identity "${id_value##*/}"
+compute_api=2025-04-01
+vm_model_read=0
+if vm=$(arm "$vm_id?api-version=$compute_api&\$expand=instanceView") && jq -e '.properties | type == "object"' <<<"$vm" >/dev/null; then
+  vm_model_read=1
+  power=$(jq -r '[.properties.instanceView.statuses[]?.code | strings | select(startswith("PowerState/"))][0] // empty' <<<"$vm")
+  if [[ -n "$power" ]]; then
+    report Agent "VM power: $power (Azure instance view)."
   else
-    bad Identity "the agent wants ${id_value##*/}, which isn't on the VM" "assign ${id_value##*/} to the VM"
+    unknown Agent 'VM power not returned in Azure instance view.'
+  fi
+  report Identity "VM identity type: $(jq -r '(.identity | objects | .type | strings) // "None reported"' <<<"$vm"). Guest sign-in not tested."
+else
+  unknown VM 'could not read VM model and instance view; power and identity are unknown.'
+fi
+
+if extensions=$(arm_list "$vm_id/extensions?api-version=$compute_api"); then
+  agents=$(jq -rc 'select(.properties.publisher == "Microsoft.Azure.Monitor" and (.properties.type == "AzureMonitorLinuxAgent" or .properties.type == "AzureMonitorWindowsAgent")) | .properties' <<<"$extensions")
+  if [[ -z "$agents" ]]; then
+    report Agent 'No AMA extension found in the Azure model.'
+  else
+    while IFS= read -r agent; do
+      kind=$(jq -r '.type' <<<"$agent")
+      state=$(jq -r '.provisioningState | strings' <<<"$agent")
+      if [[ -n "$state" ]]; then
+        report Agent "$kind extension $state (provisioning only; does not determine guest or ingestion health)."
+      else
+        unknown Agent "$kind extension provisioning state not returned."
+      fi
+      auth=$(jq -c '.settings.authentication.managedIdentity // null' <<<"$agent")
+      if [[ "$auth" == null ]]; then
+        report Identity 'No explicit managed-identity selector in the AMA extension settings.'
+      else
+        selector=$(jq -r 'objects | ."identifier-name" | strings' <<<"$auth")
+        id=$(jq -r 'objects | ."identifier-value" | strings' <<<"$auth")
+        case "$selector" in
+          mi_res_id) id_field=key ;;
+          client_id) id_field=clientId ;;
+          object_id) id_field=principalId ;;
+          *) id_field='' ;;
+        esac
+        if [[ -z "$id_field" || -z "$id" || "$vm_model_read" != 1 ]]; then
+          unknown Identity 'could not compare the AMA identity selector to the VM model.'
+        elif ! matches=$(jq -r --arg id "$id" --arg field "$id_field" '
+          ((.identity | objects) // {}) as $identity
+          | $identity.userAssignedIdentities as $assigned
+          | if ($assigned | type) == "object" then
+              ($assigned | if $field == "key" then keys else [.[] | .[$field]? // null] end) as $ids
+              # A match is conclusive even when another entry lacks its ID.
+              | if any($ids[] | strings; ascii_downcase == ($id | ascii_downcase)) then true
+                elif any($ids[]; type != "string" or . == "") then "unknown"
+                else false end
+            elif $assigned == null and ($identity.type == "None" or $identity.type == "SystemAssigned") then false
+            else "unknown" end' <<<"$vm"); then
+          unknown Identity 'could not read the assigned identities.'
+        else
+          case "$matches" in
+            true) report Identity "AMA names $id; matches an identity on the VM model." ;;
+            false) report Identity "AMA names $id; not assigned on the VM model." ;;
+            *) unknown Identity "AMA names $id, but the VM model lacks identity metadata needed to compare $selector." ;;
+          esac
+        fi
+      fi
+    done <<<"$agents"
   fi
 else
-  id_kind="$(arm "$vm_id?api-version=2025-04-01" "identity.type || 'None'")"
-  if [[ "$id_kind" == None ]]; then bad Identity "the VM has none" "give the VM a managed identity"; else ok Identity "$id_kind"; fi
+  unknown Agent 'could not list VM extensions.'
 fi
 
-# 3. Rule --------------------------------------------------------------------------------
-rule_ids="$(arm "$vm_id/providers/Microsoft.Insights/dataCollectionRuleAssociations?api-version=2024-03-11" \
-  "value[?properties.dataCollectionRuleId].properties.dataCollectionRuleId")"
-workspace=none
-if [[ -z "$rule_ids" ]]; then
-  bad Rule "no data collection rule is associated" "associate a data collection rule"
+# A DCE-only association is configuration, not another DCR or destination.
+monitor_api=2024-03-11
+if associations=$(arm_list "$vm_id/providers/Microsoft.Insights/dataCollectionRuleAssociations?api-version=$monitor_api"); then
+  if [[ -z "$associations" ]]; then
+    report Rule 'No data collection rule or endpoint associations returned for this VM.'
+  else
+    while IFS= read -r association; do
+      name=$(jq -r '.name // .id // "(unnamed association)"' <<<"$association")
+      endpoint=$(jq -r '.properties.dataCollectionEndpointId // empty' <<<"$association")
+      rule=$(jq -r '.properties.dataCollectionRuleId // empty' <<<"$association")
+      [[ -z "$endpoint" ]] || report Rule "$name -> DCE $endpoint"
+      if [[ -n "$rule" ]]; then
+        report Rule "$name -> DCR $rule"
+        if dcr=$(arm "$rule?api-version=$monitor_api") &&
+          destinations=$(jq -ec '.properties.destinations | select(type == "object" and length > 0)' <<<"$dcr"); then
+          report Rule "Declared destinations: $destinations"
+        else
+          unknown Rule "destinations for ${rule##*/} (DCR unreadable or destinations not returned)."
+        fi
+      elif [[ -z "$endpoint" ]]; then
+        unknown Rule "no DCR or DCE ID returned for $name."
+      fi
+    done <<<"$associations"
+  fi
 else
-  ok Rule "$(sed 's|.*/||' <<<"$rule_ids" | paste -sd ' ' -)"
-  workspace="$(arm "$(head -n 1 <<<"$rule_ids")?api-version=2024-03-11" "properties.destinations.logAnalytics[0].workspaceId || 'none'")"
+  unknown Rule 'could not list all associations; destination inventory is incomplete.'
 fi
 
-# 4. Network, tested from inside the VM --------------------------------------------------
-if [[ "$os" != Linux ]]; then
-  echo "  Network    skip   the inside checks are for Linux"
-  first_break="${first_break:-none found from outside. Now use the Windows table in the lab guide}"
-  finish
-fi
-inside="$(az vm run-command invoke --resource-group "$resource_group" --name "$vm_name" --command-id RunShellScript \
-  --scripts "@$here/inside.sh" --parameters "$id_type" "$id_value" "$region" "$workspace" --query "value[0].message" --output tsv)"
-value() { sed -n "s/^$1=//p" <<<"$inside" | head -n 1; }
-if [[ -z "$(value service)$(value control)" ]]; then echo "  Network    ?      Run Command returned nothing. Try again. It also needs outbound 443 to Azure." >&2; exit 1; fi
-
-if [[ "$(value control)" == open ]]; then ok Network "can fetch rules"; else bad Network "can't reach $region.handler.control.monitor.azure.com" "allow outbound 443 to Azure Monitor"; fi
-case "$(value ingest)" in
-  open) ok Network "can send data" ;;
-  blocked) bad Network "can't reach the workspace's ingestion endpoint" "allow outbound 443 to Azure Monitor" ;;
-esac
-
-echo "  Inside the VM: service $(value service), token request $(value token), rule files $(value rules)"
-if [[ "$(value service)" != active ]]; then first_break="${first_break:-Agent: the service is $(value service). Restart azuremonitoragent and read its log}"; fi
-if [[ "$(value token)" != 200 ]]; then first_break="${first_break:-Identity: the token request returned $(value token). Check the identity on the VM}"; fi
-if [[ "$(value rules)" == 0 ]]; then first_break="${first_break:-Agent: everything it needs is there, but it has no rule files yet. Wait 5 minutes, then restart it}"; fi
-finish
+report Network 'Guest connectivity not tested.'
+report Data 'Ingestion not checked. Query recent AMA Heartbeat and the expected Event or Syslog in the intended workspace.'
+exit "$incomplete"

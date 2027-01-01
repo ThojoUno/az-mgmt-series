@@ -30,8 +30,9 @@ A video series that takes one Azure environment from an empty tenant to a govern
 
 ## Episodes
 
-- Each episode builds on the ALZ platform from episodes 2 to 5, solves one specific problem, and includes a script and a lab guide.
-- Use the folder layout `episodes/NN-short-name/`, with `README.md` (lab guide), `script.md` and `lab/`.
+- Each episode solves one specific problem and includes a script and a lab guide. Follow the [series outline](docs/series-outline.md) and [platform handoff](docs/platform-handoff.md): publish the ALZ deployment before dependent labs and verify or deploy AMBA before using or tuning its alerts.
+- Do not create or redeploy a component owned by the ALZ accelerator or AMBA in a downstream lab. Inspect existing state and use the owning configuration. New workload resources and explicitly missing, scoped extensions are allowed; keep a verifiable handoff to the next episode.
+- Use `episodes/NN-short-name/` with `README.md` (lab guide) and `script.md`. Add `lab/` only when there are lab files or diagnostics. Read-only lessons do not need a deployment template.
 - Check technical claims against Microsoft Learn, and list the sources and the date checked in the script.
 - Mark anything not yet proven in a real deployment. Don't present an expected result as a tested one.
 - Lab guides say what costs money and end with cleanup steps.

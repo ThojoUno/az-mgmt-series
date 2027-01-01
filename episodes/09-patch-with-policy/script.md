@@ -1,196 +1,103 @@
-# Azure Update Manager: Patch Every VM with Azure Policy
+# Azure Update Manager: Schedule VM patching with Azure Policy
 
-**Length:** about 12 minutes
-**Problem it solves:** servers get patched by hand, by whoever remembers, and new ones are missed.
-**Promise:** by the end, a new VM with the right tag joins its patch ring without anyone touching it.
-**Status:** draft. The code compiles but hasn't been validated against Azure or deployed. Everything marked 🔶 needs a real run. See [Check before recording](#check-before-recording).
+**Planned length:** about 9 minutes.
 
-## 0:00 Hook
+**Promise:** use the landing zone's existing assessment, opt the Episode 6 Windows VM into a patch ring and verify a real scheduled run without putting the untagged Linux VM on that schedule.
 
-> **Screen:** a plain calendar for July 2026. Circle Wednesday the 8th.
+**Status:** offline checks only. Every portal result below is a shot to capture and confirm, not a result already observed. See [Check before recording](#check-before-recording) and the [platform handoff](../../docs/platform-handoff.md).
 
-I wanted my test servers patched the day after Patch Tuesday. Patch Tuesday is the second Tuesday of the month. So I set the schedule to the second Wednesday. Makes sense, right?
+## 0:00 The calendar bug
 
-> **Screen:** [diagram 1](media/01-july-2026.png).
+> **Screen:** [July 2026 calendar](media/01-july-2026.png). Mark the 8th, then the 14th.
 
-Look at July 2026. The month starts on a Wednesday. So the second Wednesday is the 8th, and Patch Tuesday is the 14th.
+I wanted my test servers to patch the day after Patch Tuesday. Patch Tuesday is the second Tuesday of the month.[8] I picked the second Wednesday. Sounds right until you look at July 2026. The month starts on a Wednesday. The second Wednesday is the 8th. The second Tuesday is the 14th.
 
-My servers would have patched six days *before* the updates came out. And everything would have been green.
+My schedule would have run six days **before** the updates came out. It was a bug in my own accelerator, and a green result wouldn't have told me I'd picked the wrong day.
 
-That bug was in my own accelerator. Let's fix it, and then get every VM patched without anyone having to remember.
+## 0:50 What the landing zone already does
 
-## 0:50 How it fits together
+> **Screen:** [diagram](media/02-three-parts.png), then Policy > Assignments. Highlight the inherited `Enable-AUM-CheckUpdates` assignment. Open the latest assessment for the two Episode 6 VMs.
 
-> **Screen:** [diagram 2](media/02-three-parts.png).
+We already have Windows and Linux VMs from Episode 6. Episodes 4 and 5 left us with an inherited assessment assignment. It turns on the check for missing updates once every 24 hours; it doesn't install them.[2][16] Check the result as well as the time: a recent failed assessment isn't proof that scanning works.
 
-There are three parts.
+The next bit is ours: a maintenance configuration says **when** to install and **what** it can install. A ring policy says **which** machines get that schedule.[1] Update Manager doesn't use the monitoring agent or the workspace we set up earlier.[9]
 
-**Assessment** asks what's missing. **A schedule** says when to patch and what to install. Azure calls it a maintenance configuration. And **policy** decides which machines join.
+## 2:00 Build dev and prod
 
-This is Azure Update Manager. It doesn't need the Azure Monitor Agent or a Log Analytics workspace. For Azure VMs, it doesn't cost extra either.
+> **Screen:** `lab/main.bicep`. Highlight the two recurrences and show the schedule time zone.
 
-> **Screen:** Policy > Assignments, with `Enable-AUM-CheckUpdates` highlighted. 🔶
+Dev says `Month Second Tuesday Offset1`: count from Tuesday, then add a day. Prod says `Month Third Tuesday Offset1`: same local time, one week later. Use the offset, not the name of the following day.[1]
 
-If you deployed Azure landing zones, you already have the first part. This assignment checks every machine once a day.
+> **Screen:** [time-zone diagram](media/03-time-zones.png).
 
-But notice what it doesn't do. It tells you what's missing. **It doesn't install anything.** That's the gap we're filling.
+Check what that local time means before you ship it. Microsoft typically publishes the Windows monthly security update at ten in the morning Pacific.[8] Midnight Wednesday in Sydney is still Tuesday morning in Seattle. Move the time later, or use `Offset2` for both rings.
 
-## 2:00 Build the rings
+> **Screen:** open the two existing VMs' scheduled updates and the maintenance configurations' dynamic scopes. Then tag Windows `PatchRing=ep09-dev`; leave Linux untagged.
 
-> **Screen:** `lab/patching.bicepparam`, the dev and prod rings. Highlight each `recurEvery`.
+First check whether another team already patches these VMs. A tag can also make a VM match someone else's dynamic scope. If there's a schedule already, settle who owns it before adding another.
 
-A ring is a schedule plus a group of machines. Dev goes first, prod a week later. If an update breaks something, you find out in dev.
+Here, `PatchRing=ep09-dev` or `PatchRing=ep09-prod` is a deliberate opt-in. The policy can't reach outside the Episode 6 resource group, and it targets Azure VMs only.[4][15] I'm using Windows for dev and leaving prod empty. The Linux VM can keep scanning without getting this schedule.
 
-Here's the fix for the calendar bug. Don't say "second Wednesday". Say **second Tuesday, plus one day**. Now it can't come first, whatever day the month starts on.
+## 3:40 Look before you enforce
 
-And prod is the third Tuesday, plus one. That's always exactly seven days after dev.
+> **Screen:** the deployment what-if, then the `DoNotEnforce` assignment and Policy > Compliance. Show the exact scope and the eligible Windows VM only.
 
-> **Screen:** [diagram 3](media/03-time-zones.png).
+What-if is for the resources I'm about to deploy. I use the compliance view to check which VMs match. Non-compliant for this policy means the machine is in scope and the required schedule link is missing, not that it needs an update.[15]
 
-One more catch, if you're in Asia or Australia. Microsoft releases updates at 10 in the morning, Pacific time. At midnight on Wednesday in Sydney, it's still Tuesday morning in Seattle. The updates aren't out yet. So use plus two days, or start later in the day.
+`DoNotEnforce` lets me check that list before policy can apply its effect on its own. It does **not** stop me from starting a remediation task. Don't run one while you're still reviewing.[4]
 
-> **Screen:** back to the file. Highlight `machineTags`.
+## 5:10 Attach the schedule
 
-Each ring picks its machines with a tag. Be careful here: **a ring with no tag takes every machine in the subscription.**
+> **Screen:** show the second what-if with `Default`, then the dev remediation task. Cut to the VM's schedule and patch orchestration settings.
 
-## 4:00 Look before you leap
+Once the scope looks right, I enable enforcement. Because the Windows VM already exists, I remediate the dev assignment. The built-in policy links the machine to `mc-ep09-dev` and sets patch orchestration to **Customer Managed Schedules**.[1][5][11] This can install updates and reboot the VM in the window. It's why I'm doing it on the disposable lab VM.
 
-> **Screen:** the deploy command, then `policyEnforcementMode = 'DoNotEnforce'`.
+> **Screen:** `queries/coverage.kql`. Compare the schedule and orchestration on Windows with the untagged Linux VM. Compare `AssessmentMode` on both.
 
-This can reboot servers, so I don't switch it on straight away. `DoNotEnforce` means policy looks, but doesn't touch.
+Check both columns: a link alone doesn't prove the right patch settings. And Linux can still have a fresh assessment with no link to either ring. That's precisely what I want in this demo.
 
-> **Screen:** Policy > Compliance. The dev and demo rings, one non-compliant VM in each. 🔶
+## 7:00 Show the run, not just the schedule
 
-Now I can see who each ring would pick up. Non-compliant is good news here. It means "this machine would join".
+> **Screen:** after the actual dev window, open Update Manager > History > By maintenance run ID. Find `mc-ep09-dev`, show the run ID and open the Windows VM's result. Compare with the assessment-only view. Show the corresponding `queries/runs.kql` output only if the Azure Resource Graph result is verified.
 
-But there's a trap. This setting stops policy acting *by itself*. **It doesn't stop a remediation task.** Start one now and it changes the machines anyway. So look, and don't press that button yet.
+The assessment is a list of what was missing. The coverage query is the setup. Neither one tells me the window ran. Here's where I'd check: this exact schedule, this run ID, and the VM under it. Then I read the operation result: what installed, what failed and whether it rebooted.[3][6][18] If it installed zero patches, say zero. If the run is missing, check the scheduled time, membership, orchestration and whether the VM was on at least 15 minutes before the window.[7]
 
-> **Screen:** deploy again with `policyEnforcementMode=Default`.
+## 8:40 Wrap
 
-I'm happy with the list. Turn it on.
+> **Screen:** return to the July calendar, then show the lab guide and next-episode cards.
 
-## 5:30 Machines you already have
-
-> **Screen:** run the two remediation tasks, then Policy > Remediation. 🔶
-
-Policy handles new machines by itself. For the ones you already have, you start a remediation task, one ring at a time.
-
-> **Screen:** the VM's update settings, before and after. Patch orchestration is now Customer Managed Schedules. 🔶
-
-It does two things. It attaches the schedule. And it changes the VM's patch mode, so Azure waits for that schedule. You need both.
-
-## 6:30 A new machine
-
-> **Screen:** `lab/new-vm.bicep`. Scroll to the tag. Then deploy it.
-
-Now the promise. A brand new VM. There's nothing in this template about patching, apart from one tag.
-
-> **Screen:** cut. The coverage query, with `vm-ep09-new` on the dev schedule. 🔶
-
-And there it is, in the dev ring. Nobody touched it.
-
-## 7:20 The one nobody tagged
-
-> **Screen:** the same result. Highlight `vm-ep09-untagged`: NOT PATCHED, no schedule. 🔶
-
-But look at this one. No tag, no ring, no patches. **And policy won't warn you.** The policy only looks at machines with the tag, so this one isn't on the list at all.
-
-That's why I trust this query and not the compliance page. It starts from every VM and asks: is there a schedule, *and* is the patch mode right?
-
-The policy only checks for the schedule. If somebody changes the patch mode later, it can still say compliant, while the VM isn't getting patched. 🔶
-
-Run this every month. The file is in the repo.
-
-## 8:40 Did it work?
-
-> **Screen:** the first query in `queries/runs.kql`. `vm-ep09-win`, succeeded, with an installed count. 🔶
-
-For the video, I made a ring that runs today. Here's the result: what was installed, what failed, and whether it rebooted.
-
-Two rules about the window. It has to be between an hour and a half and just under four hours. And the VM has to be on, at least 15 minutes before it starts. If you shut dev down at night to save money, make sure it's awake for this.
-
-## 9:40 Break it
-
-> **Screen:** the command that damages the package list on `vm-ep09-app`. Then the failed assessment. 🔶
-
-Now let's break one. I'm damaging the package list on this Linux VM, so it can't look for updates.
-
-> **Screen:** cut. The alert email. Blur the address. 🔶
-
-And here's the email. One machine failed, one alert.
-
-My first version only sent it when *more than one* machine failed. Think about that. One broken server, no email.
-
-## 10:50 The alert that would have caught everything
-
-> **Screen:** the comment above `alertRules` in the accelerator's `subscription.bicep`.
-
-One last mistake of mine. The old version connected its alerts to email with an alert processing rule, covering the whole subscription. That adds my patching email to **every** alert in the subscription.
-
-Which is a problem, because later in this series we're adding a lot of alerts. Now each patching alert calls its own action group, and leaves the others alone.
-
-## 11:20 Wrap
-
-> **Screen:** diagram 1 again.
-
-Count from Tuesday, not from Wednesday. Look before you enforce. And check for the machines nobody tagged.
-
-The accelerator, the lab and the queries are in the repo. Try it in a test subscription first, because it does reboot things.
-
-Next time, we go back to the very beginning: how much of a landing zone can you build for zero dollars?
-
----
+Count from Tuesday, check the targets before enabling policy, and use run history to find out what really happened. We've added scheduling; ALZ is still doing assessment. Episode 10 covers routing, and Episode 11 checks which alerts we actually have and tunes them. Patching history is not an alert, and don't assume the baseline alert stack covers every Update Manager signal.
 
 ## Title and thumbnail
 
-- **Title:** Azure Update Manager: Patch Every VM with Azure Policy
-- **Alternative:** Your Patch Schedule Might Run Before Patch Tuesday
-- **Thumbnail:** [thumbnail.png](media/thumbnail.png). "Patched six days early" above the July 2026 calendar
-- **Short:** "The Patch Tuesday bug in my own accelerator", cut from the hook. The next month with this problem is September 2027
+- **Title:** Azure Update Manager: Schedule VM patching with Azure Policy
+- **Alternative:** Your patch schedule might run before Patch Tuesday
+- **Thumbnail:** [thumbnail.png](media/thumbnail.png), the July calendar with “Scheduled six days early” as the hook.
+- **Short:** “The Patch Tuesday bug in my own accelerator,” cut from the hook.
 
 ## Check before recording
 
-Nothing below has been proven in a real deployment. Change the script if any turn out differently.
+- [ ] Show the inherited ALZ assignment in the correct test subscription and confirm periodic assessment on both VMs. Verify no other schedule or dynamic scope would take the test VMs.
+- [ ] Confirm both what-if previews add or update only the two lab schedules, assignments and resource-group RBAC. Confirm expected compliance with `DoNotEnforce` before enabling anything.
+- [ ] Confirm dev remediation links only `vm-ep06-win` to `mc-ep09-dev`, sets Customer Managed Schedules and leaves Linux assessed without joining either ring.
+- [ ] Capture a completed `mc-ep09-dev` maintenance run with the VM and per-VM installation result; quote the actual installed count and status. If no run exists, don't use explanatory footage as evidence of a successful run.
+- [ ] Test all three Resource Graph queries in the correct subscription, including matching the scheduled run ID to the installation result. Remove ARG footage if the portal is the only verified evidence.
+- [ ] Hide tenant and subscription IDs, principal IDs and account details before publishing. Verify cleanup preserves the original Episode 6 VMs and ALZ assessment.
 
-**Onboarding**
-
-- [ ] Both deployments pass a what-if and succeed. The accelerator's module works when deployed directly to a subscription
-- [ ] With `DoNotEnforce`, compliance shows `vm-ep09-win` and `vm-ep09-app` as non-compliant and leaves out `vm-ep09-untagged`
-- [ ] Remediation attaches the schedule and changes the patch mode. Note how long it takes
-- [ ] `vm-ep09-new` joins the dev ring by itself. Note how long it takes
-- [ ] A VM that's attached to a schedule but has the wrong patch mode still shows as compliant. This comes from reading the policy definition. If you don't test it, cut the line at 7:20
-
-**The patch run**
-
-- [ ] The demo ring runs at its start time, and `vm-ep09-win` installs at least one update
-- [ ] All three queries run and show what the script says. Check the `Status` and `Schedule` columns
-
-**The alert**
-
-- [ ] The damaged package list makes the assessment fail. `apt-get update` does fail with it, but how Update Manager reports that isn't tested. If the status isn't `Failed`, the alert won't fire
-- [ ] The email arrives. The rules run every 6 hours, so start this the day before you record
-
-**The rest**
-
-- [ ] The outline also wants an Arc server. This lab doesn't have one, so don't say that Arc was tested
-- [ ] No subscription IDs, tenant names or email addresses are visible in any shot, including the alert email
-- [ ] Recheck the landing zone library and the pricing page in the week you record
+Microsoft Learn and the Microsoft policy sources below were checked December 31, 2026.
 
 ## Sources
 
-Checked December 30, 2026.
-
-| Claim | Source |
-|---|---|
-| Patch Tuesday is the second Tuesday, typically at 10:00 AM Pacific | [Windows release cycle](https://learn.microsoft.com/en-us/windows/deployment/update/release-cycle) |
-| Schedules can be offset from a weekday; the policy also sets Customer Managed Schedules | [Schedule recurring updates](https://learn.microsoft.com/en-us/azure/update-manager/scheduled-patching) |
-| Window length, 15 minutes' notice, and VMs that are shut down | [Maintenance configurations](https://learn.microsoft.com/en-us/azure/virtual-machines/maintenance-configurations) |
-| No Azure Monitor Agent or Log Analytics needed; free for Azure VMs, charged for some Arc servers | [Update Manager FAQ](https://learn.microsoft.com/en-us/azure/update-manager/update-manager-faq) |
-| Assessment runs once every 24 hours | [Periodic assessment at scale](https://learn.microsoft.com/en-us/azure/update-manager/periodic-assessment-at-scale) |
-| Landing zones assign `Enable-AUM-CheckUpdates` to the landing zones and platform groups | [Azure Landing Zones Library](https://github.com/Azure/Azure-Landing-Zones-Library/tree/main/platform/alz) |
-| Remediation tasks still work with `DoNotEnforce` | [Policy assignment structure](https://learn.microsoft.com/en-us/azure/governance/policy/concepts/assignment-structure#enforcement-mode) |
-| The ring policy ignores machines without the tag, and only checks for the schedule | [Policy definition, version 3.16.0](https://github.com/Azure/azure-policy/blob/master/built-in-policies/policyDefinitions/Azure%20Update%20Manager/AzUpdateMgmtCenter_ScheduledPatching_DINE.json) |
-| Status values, and how long results are kept | [Query Update Manager logs](https://learn.microsoft.com/en-us/azure/update-manager/query-logs) |
-| Alert processing rules can add action groups to a whole subscription | [Alert processing rules](https://learn.microsoft.com/en-us/azure/azure-monitor/alerts/alerts-processing-rules) |
-
-The calendar and time zone claims were calculated for every month from 2026 to 2035. Second Wednesday comes before Patch Tuesday in 17 of those 120 months. Midnight on the day after is before the release in all 120 for Sydney, Auckland, Tokyo and Singapore.
+[1] https://learn.microsoft.com/en-us/azure/update-manager/scheduled-patching
+[2] https://learn.microsoft.com/en-us/azure/update-manager/periodic-assessment-at-scale
+[3] https://learn.microsoft.com/en-us/azure/update-manager/query-logs
+[4] https://learn.microsoft.com/en-us/azure/governance/policy/concepts/assignment-structure
+[5] https://learn.microsoft.com/en-us/azure/update-manager/manage-update-settings
+[6] https://learn.microsoft.com/en-us/azure/update-manager/manage-multiple-machines
+[7] https://learn.microsoft.com/en-us/azure/virtual-machines/maintenance-configurations
+[8] https://learn.microsoft.com/en-us/windows/deployment/update/release-cycle
+[9] https://learn.microsoft.com/en-us/azure/update-manager/update-manager-faq
+[11] https://learn.microsoft.com/en-us/azure/governance/policy/how-to/remediate-resources
+[15] https://github.com/Azure/azure-policy/blob/master/built-in-policies/policyDefinitions/Azure%20Update%20Manager/AzUpdateMgmtCenter_ScheduledPatching_DINE.json
+[16] https://github.com/Azure/Azure-Landing-Zones-Library/blob/main/platform/alz/policy_assignments/Enable-AUM-CheckUpdates.alz_policy_assignment.json
+[18] https://learn.microsoft.com/en-us/azure/update-manager/sample-query-logs

@@ -1,19 +1,6 @@
-// Run these in the log-zero workspace, one at a time.
-
-// 1. Which data counts toward the bill? AzureActivity should show as not billable.
+// Read-only. Run in the existing ALZ workspace, not a separate workspace.
+// A billable flag and usage quantity are not the final cost. Check Cost Management.
 Usage
-| where TimeGenerated > ago(31d)
-| summarize GB = round(sum(Quantity) / 1000, 4) by DataType, IsBillable
-| order by GB desc
-
-// 2. What did policy block?
-AzureActivity
-| where OperationNameValue has 'policies/deny'
-| project TimeGenerated, Caller, ResourceGroup, ResourceId = _ResourceId, ActivityStatusValue
-| order by TimeGenerated desc
-
-// 3. Who changed what?
-AzureActivity
-| where CategoryValue == 'Administrative' and ActivityStatusValue == 'Success'
-| project TimeGenerated, Caller, OperationNameValue, ResourceGroup
-| order by TimeGenerated desc
+| where TimeGenerated > ago(30d)
+| summarize QuantityMB = round(sum(Quantity), 2) by DataType, IsBillable
+| order by QuantityMB desc
