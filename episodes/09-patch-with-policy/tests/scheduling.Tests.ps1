@@ -60,6 +60,30 @@ Describe 'Scheduling on the existing Episode 6 resource group' {
         $params.enforcementMode.value | Should -Be "[parameters('policyEnforcementMode')]"
     }
 
+    It 'uses the current policy principal to name each resource-group Contributor grant' {
+        $policies = @($template.resources | Where-Object { $_.properties.parameters.Contains('policyDefinitionId') })
+        $policies.Count | Should -Be 1
+        $policy = $policies[0]
+        $policy.properties.parameters.Contains('roleDefinitionIds') | Should -BeFalse -Because 'the AVM policy module names its grants without the principal ID'
+
+        $grantModules = @($template.resources | Where-Object {
+            @($_.properties.template.resources | Where-Object { $_.type -eq 'Microsoft.Authorization/roleAssignments' }).Count -gt 0 -and
+                $_.properties.parameters.Contains('principalId')
+        })
+        $grantModules.Count | Should -Be 1
+        $module = $grantModules[0]
+        $module.copy.count | Should -Be "[length(variables('rings'))]"
+        $module.properties.parameters.principalId.value | Should -Match 'reference\(.*ep09-policy-.*copyIndex\(\).*systemAssignedMIPrincipalId\.value'
+        $module.properties.parameters.roleDefinitionId.value | Should -Be "[variables('contributorRoleId')]"
+        $template.variables.contributorRoleId | Should -Be '/providers/Microsoft.Authorization/roleDefinitions/b24988ac-6180-42a0-ab88-20f7382dd24c'
+        $grant = $module.properties.template.resources[0]
+        $grant.name | Should -Be "[guid(resourceGroup().id, parameters('roleDefinitionId'), parameters('principalId'))]"
+        $grant.properties.principalId | Should -Be "[parameters('principalId')]"
+        $grant.properties.roleDefinitionId | Should -Be "[parameters('roleDefinitionId')]"
+        $grant.properties.principalType | Should -Be 'ServicePrincipal'
+        $grant.Contains('scope') | Should -BeFalse
+    }
+
     It 'provides a non-enforcing parameter file with an explicit, reusable start time' {
         $previousStart = $env:EP09_START
         try {

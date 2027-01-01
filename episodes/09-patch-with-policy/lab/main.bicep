@@ -68,12 +68,21 @@ module ringAssignments 'br/public:avm/res/authorization/policy-assignment/rg-sco
           selectors: [{ kind: 'resourceType', in: ['Microsoft.Compute/virtualMachines'] }]
         }
       ]
-      // Assign the built-in policy's requested role to the policy identity in this resource group only.
-      roleDefinitionIds: [contributorRoleId]
       managedIdentities: { systemAssigned: true }
       enforcementMode: policyEnforcementMode
       location: location
       enableTelemetry: false
+    }
+  }
+]
+
+// Wait for each policy identity before using its principal ID in the grant name.
+module ringAccess 'modules/ring-access.bicep' = [
+  for (ring, i) in rings: {
+    name: 'ep09-access-${ring.name}-${suffix}'
+    params: {
+      principalId: ringAssignments[i].outputs.systemAssignedMIPrincipalId!
+      roleDefinitionId: contributorRoleId
     }
   }
 ]

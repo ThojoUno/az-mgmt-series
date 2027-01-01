@@ -27,6 +27,10 @@ The resource group, Azure VM resource type and exact ring tag all limit membersh
 
 Set the schedule start date and local time in Central time (`yyyy-MM-dd HH:mm`). Pick a date safely in the future with time to review and remediate; Microsoft requires at least 15 minutes' notice when creating the schedule. Keep the same value for both previews and deployments. Confirm the **next run** displayed by Azure matches the intended recurrence before depending on it.
 
+**Upgrading from the older Episode 9 draft?** Grants are now named from the resource group ID, role definition ID, and policy identity principal ID. Recreating a deleted policy assignment gives it a new principal and thus a new grant name; an orphaned grant no longer blocks it. The deployment does not remove orphaned grants.
+
+If an older grant is still attached to a **current** policy identity at this exact scope, Azure may reject the new grant with `RoleAssignmentExists`. Before deploying, record the two policy principal IDs and use the previous deployment records to identify any legacy Contributor grants by their full role-assignment resource IDs. With approval and no remediation running, remove only those confirmed legacy Episode 9 grants at the lab resource group, then deploy and verify Contributor on both current identities before remediating. Keep the policy assignments and schedules in place; leave unrelated and inherited grants untouched. If you can't confirm a grant's ownership or approve the brief permissions gap, stop and ask the scope owner.
+
 For each deployment, run `az deployment group validate` first (replace `what-if` with `validate` in the command below). Then review what-if:
 
 ```bash
@@ -35,7 +39,11 @@ RG=rg-ep06-ama-dcr
 az deployment group what-if --name ep09-schedules --resource-group "$RG" --parameters lab/main.bicepparam
 ```
 
-Expect only Episode 9 maintenance configurations, policy assignments with system-assigned identities, and Contributor grants scoped to this resource group (not the subscription). Stop if you see unrelated changes or an inconclusive preview. After review and approval, run the same command with `create` in place of `what-if`.
+Expect only Episode 9 maintenance configurations, policy assignments with system-assigned identities, and Contributor grants scoped to this resource group (not the subscription).
+
+**One known preview limitation:** ARM [what-if can omit a nested deployment with unresolved runtime values](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-what-if#short-circuiting). The `ep09-access-*` modules need the policy principal IDs, which aren't known before creating or recreating the assignments. If the preview otherwise shows only the expected changes and the **only** unresolved items are these grant modules, inspect [the calling template](lab/main.bicep) and [the grant module](lab/modules/ring-access.bicep). Confirm exactly one Contributor grant per Episode 9 policy identity, at the lab resource group only, and get explicit approval for those two grants. If another item is unresolved, the preview can't identify what was skipped, or you see an unrelated change, stop.
+
+After review and approval, run the same command with `create` in place of `what-if`, still using `DoNotEnforce`. Before changing to `Default` or remediating, confirm both policy principal IDs and their matching direct Contributor grants in the lab resource group's IAM. Stop if a grant is missing or differs from what was approved.
 
 In **Policy > Compliance**, review `ep09-patch-dev` and `ep09-patch-prod` at the lab resource group. Allow time for evaluation, or request it with `az policy state trigger-scan --resource-group "$RG"`. Expect Windows to be non-compliant for the dev assignment (eligible but not yet attached), Linux not to be an applicable target, and no applicable prod target. Treat unexpected targets as a stop condition. What-if previews the deployment; policy compliance is the separate membership check.
 
