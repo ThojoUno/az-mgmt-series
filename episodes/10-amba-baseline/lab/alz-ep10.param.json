@@ -1,0 +1,28 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "enterpriseScaleCompanyPrefix": "contoso",
+    "platformManagementGroup": "contoso-platform",
+    "IdentityManagementGroup": "contoso-identity",
+    "managementManagementGroup": "contoso-management",
+    "connectivityManagementGroup": "contoso-connectivity",
+    "LandingZoneManagementGroup": "contoso-landingzones",
+    "managementSubscriptionId": "REPLACE_WITH_MANAGEMENT_SUBSCRIPTION_ID",
+    "enableAMBAConnectivity": "No",
+    "enableAMBAIdentity": "No",
+    "enableAMBAManagement": "No",
+    "enableAMBAServiceHealth": "Yes",
+    "enableAMBANotificationAssets": "Yes",
+    "enableAMBAHybridVM": "No",
+    "enableAMBAKeyManagement": "No",
+    "enableAMBALoadBalancing": "No",
+    "enableAMBANetworkChanges": "No",
+    "enableAMBARecoveryServices": "No",
+    "enableAMBAStorage": "No",
+    "enableAMBAVM": "Yes",
+    "enableAMBAWeb": "No",
+    "enableAMBAVMSS": "No",
+    "ALZMonitorResourceGroupLocation": "REPLACE_WITH_TEST_REGION"
+  }
+}
