@@ -1,0 +1,8 @@
+// Existing ALZ shared workspace > Logs. Use the exact VM IDs from the handoff.
+// A missing row means no heartbeat was found for that VM in this time window.
+Heartbeat
+| where TimeGenerated > ago(30m)
+| where _ResourceId in~ ('REPLACE_WITH_WINDOWS_VM_RESOURCE_ID', 'REPLACE_WITH_LINUX_VM_RESOURCE_ID')
+| extend VM = tostring(split(_ResourceId, '/')[-1])
+| summarize LastHeartbeatUtc = max(TimeGenerated), Heartbeats30m = count() by VM
+| order by VM asc
