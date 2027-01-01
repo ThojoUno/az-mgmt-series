@@ -4,11 +4,11 @@ Film the before shots **before** creating the single Linux association. Steps re
 
 ## Before you film
 
-- [ ] `vm-ep06-win` and `vm-ep06-linux` in `rg-ep06-ama-dcr` have fresh baseline data in the shared workspace (query 1).
+- [ ] The approved Windows and Linux VMs from [Select the existing workload](../../docs/platform-handoff.md#select-the-existing-workload) have fresh baseline data in the shared workspace (query 1 with both full VM IDs).
 - [ ] Inventory both VMs' effective collectors and confirm there is no equivalent or overlapping collection. Reuse existing coverage rather than filming a duplicate deployment.
 - [ ] Capture the Linux marker in its journal and check the existing workspace **before** creating the extra rule. If the marker arrives, stop the lab deployment.
 - [ ] After the approved rule-only deployment, `dcr-ep06-events` exists and neither VM is associated.
-- [ ] Notifications are off, and the account menu, address bar and real IDs are out of the picture.
+- [ ] Notifications are off. Hide the account menu, address bar, real VM and resource group names, IDs, and CLI profile path in the recording.
 
 ## Before the link
 

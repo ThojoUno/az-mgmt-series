@@ -44,12 +44,30 @@ class Episode6(unittest.TestCase):
 
     def test_lab_guide_creates_only_one_manual_association_on_linux(self):
         guide = (LAB.parent / 'README.md').read_text()
-        commands = re.findall(r'```bash\n(.*?)```', guide, flags=re.S)
-        association_commands = [c for c in commands if 'association create' in c]
+        association_commands = re.findall(
+            r'^az monitor data-collection rule association create .+$',
+            guide.replace('\\\n', ' '), flags=re.M,
+        )
         self.assertEqual(len(association_commands), 1)
-        self.assertIn('--resource "$LINUX_VM_ID"', association_commands[0])
-        self.assertRegex(guide, r'LINUX_VM_ID=.*-n vm-ep06-linux\b')
+        self.assertRegex(association_commands[0], r'--resource "\$\{LINUX_ID:\?[^\"]+\}"')
         self.assertNotIn('ASSOCIATE_RULE=', guide)
+
+    def test_lab_guide_uses_the_selected_workload_for_linux_samples(self):
+        guide = (LAB.parent / 'README.md').read_text()
+        samples = re.findall(r'^az vm run-command invoke .+$', guide, flags=re.M)
+        self.assertEqual(len(samples), 2)
+        for command in samples:
+            self.assertIn('-g "$RG" -n "$LINUX_VM"', command)
+        self.assertIn('../../docs/platform-handoff.md#select-the-existing-workload', guide)
+        self.assertNotRegex(guide, r'(?m)^LINUX_(?:VM_)?ID=')
+
+    def test_queries_scope_baseline_and_syslog_to_full_vm_ids(self):
+        queries = (LAB.parent / 'queries' / 'demo.kql').read_text()
+        windows_id = "'REPLACE_WITH_WINDOWS_VM_RESOURCE_ID'"
+        linux_id = "'REPLACE_WITH_LINUX_VM_RESOURCE_ID'"
+        self.assertRegex(queries, rf'_ResourceId in~\s*\(\s*{windows_id},\s*{linux_id}\s*\)')
+        self.assertRegex(queries, rf'(?m)^Syslog\n[^\n]+\n\| where _ResourceId =~ {linux_id}$')
+        self.assertNotRegex(queries, r'_ResourceId\s+endswith')
 
 
 if __name__ == '__main__':

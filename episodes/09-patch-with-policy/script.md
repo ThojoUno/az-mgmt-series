@@ -79,9 +79,9 @@ Count from Tuesday, check the targets before enabling policy, and use run histor
 
 - [ ] Show the inherited ALZ assignment in the correct test subscription and confirm periodic assessment on both VMs. Verify no other schedule or dynamic scope would take the test VMs.
 - [ ] Confirm both what-if previews add or update only the two lab schedules, assignments and resource-group RBAC. Confirm expected compliance with `DoNotEnforce` before enabling anything.
-- [ ] Confirm dev remediation links only `vm-ep06-win` to `mc-ep09-dev`, sets Customer Managed Schedules and leaves Linux assessed without joining either ring.
+- [ ] Confirm dev remediation links only the Windows VM identified by `WIN_ID` to `mc-ep09-dev` in the selected `RG`, sets Customer Managed Schedules and leaves the Linux VM identified by `LINUX_ID` assessed without joining either ring.
 - [ ] Capture a completed `mc-ep09-dev` maintenance run with the VM and per-VM installation result; quote the actual installed count and status. If no run exists, don't use explanatory footage as evidence of a successful run.
-- [ ] Test all three Resource Graph queries in the correct subscription, including matching the scheduled run ID to the installation result. Remove ARG footage if the portal is the only verified evidence.
+- [ ] Test all three Resource Graph queries with `WIN_ID` and `LINUX_ID` in the approved subscription, including matching the scheduled run ID to the installation result. Remove ARG footage if the portal is the only verified evidence.
 - [ ] Hide tenant and subscription IDs, principal IDs and account details before publishing. Verify cleanup preserves the original Episode 6 VMs and ALZ assessment.
 
 Microsoft Learn and the Microsoft policy sources below were checked December 31, 2026.

@@ -1,9 +1,10 @@
-// Azure Resource Graph Explorer: select only the Episode 6 workload subscription.
+// Azure Resource Graph Explorer: select only the approved workload subscription.
+// In a local copy, replace the Windows and Linux placeholders with the full WIN_ID and LINUX_ID.
 // A linked schedule and the right orchestration are prerequisites, not proof of a run.
 // Keep all schedules in the join: multiple rows for a VM can reveal overlapping assignments.
 resources
 | where type =~ 'microsoft.compute/virtualmachines'
-| where resourceGroup =~ 'rg-ep06-ama-dcr'
+| where id in~ ('REPLACE_WITH_WINDOWS_VM_RESOURCE_ID', 'REPLACE_WITH_LINUX_VM_RESOURCE_ID')
 | extend settings = iff(isnotnull(properties.osProfile.windowsConfiguration), properties.osProfile.windowsConfiguration.patchSettings, properties.osProfile.linuxConfiguration.patchSettings)
 | project VM = name, VmId = tolower(id), Ring = tostring(tags.PatchRing), AssessmentMode = tostring(settings.assessmentMode), PatchMode = tostring(settings.patchMode), Bypass = tobool(settings.automaticByPlatformSettings.bypassPlatformSafetyChecksOnUserSchedule)
 | join kind=leftouter (

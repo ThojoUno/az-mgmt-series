@@ -1,5 +1,6 @@
 """Offline guardrails for ALZ/AMBA ownership in the series labs."""
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -50,6 +51,41 @@ class SeriesContinuity(unittest.TestCase):
                     continue
                 with self.subTest(file=path.relative_to(ROOT), link=target):
                     self.assertTrue((path.parent / target).exists(), f'Missing link: {target}')
+
+    def test_episode_7_handoff_shows_both_resource_ids_labeled(self):
+        guide = (episode(7) / 'README.md').read_text()
+        self.assertIn('platform-handoff.md#select-the-existing-workload', guide)
+        handoff = (ROOT / 'docs' / 'platform-handoff.md').read_text()
+        lookup, = (block for block in re.findall(r'```bash\n(.*?)\n```', handoff, re.S) if 'WIN_ID=$(az vm show' in block)
+        stub = r'''
+set -eu
+RG=rg-test-only
+WIN_VM=lab-windows
+LINUX_VM=lab-linux
+az() {
+    if [[ "$1 $2" == 'vm list' && "$4" == "$RG" ]]; then return 0; fi
+    if [[ "$1 $2" != 'vm show' || "$4" != "$RG" ]]; then return 1; fi
+    case "$6" in
+        lab-windows) printf 'test-windows-id\n' ;;
+        lab-linux) printf 'test-linux-id\n' ;;
+        *) return 1 ;;
+    esac
+}
+'''
+        result = subprocess.run(['bash'], input=stub + lookup + '\n', text=True,
+                                capture_output=True, check=True)
+        self.assertEqual(result.stdout.splitlines(), [
+            'Windows VM resource ID: test-windows-id',
+            'Linux VM resource ID: test-linux-id',
+        ])
+
+    def test_episodes_6_through_9_share_the_workload_handoff(self):
+        for number in range(6, 10):
+            with self.subTest(number=number):
+                guide = (episode(number) / 'README.md').read_text()
+                self.assertIn('platform-handoff.md#select-the-existing-workload', guide)
+                for query in (episode(number) / 'queries').glob('*.kql'):
+                    self.assertNotRegex(query.read_text(), r'rg-ep06-ama-dcr|vm-ep06-(win|linux)', msg=str(query))
 
     def test_assessment_inventory_keeps_result_status_visible(self):
         query = (episode(9) / 'queries/assessment.kql').read_text()

@@ -8,26 +8,7 @@
 
 Use your already-approved Windows and Linux test VMs in the same existing workload resource group, under **Landing Zones > Online**. Use the test subscription, shared workspace, and exact VM names from your private [platform handoff](../../docs/platform-handoff.md). **Do not create replacement VMs to match example names.** Both VMs should already have AMA, the ALZ identity and baseline rule associations, and fresh heartbeats. If not, investigate the inherited `Deploy-VM-Monitoring` assignment with the platform owner before continuing.
 
-Run the examples in one Bash session from this episode directory. Use the dedicated test CLI profile, never a production default. Enter your own values locally, or source a settings file from your git-ignored `private/` directory that exports `AZURE_CONFIG_DIR` and sets `RG`, `WIN_VM`, and `LINUX_VM`. If you source a file, skip the first four lines below but still confirm the Azure account. Don't commit real identifiers.
-
-```bash
-export AZURE_CONFIG_DIR='<absolute path to the test Azure CLI profile>'
-RG='<existing test VM resource group>'
-WIN_VM='<existing Windows test VM name>'
-LINUX_VM='<existing Linux test VM name>'
-az account show --query '{subscription:name,state:state}' -o table
-# Stop here unless this is your approved test subscription.
-```
-
-After confirming the subscription, record the exact VM IDs for your query copies:
-
-```bash
-WIN_ID=$(az vm show -g "$RG" -n "$WIN_VM" --query id -o tsv)
-LINUX_ID=$(az vm show -g "$RG" -n "$LINUX_VM" --query id -o tsv)
-az vm list -g "$RG" --query '[].{VM:name,OS:storageProfile.osDisk.osType}' -o table
-```
-
-Verify both IDs identify the intended VMs in the approved subscription. The policy assignments apply to the **entire** workload resource group, not just these two query results. For this rehearsal, proceed only if it contains exactly the two approved lab VMs. In `law-alz-eastus` or your own existing shared workspace, use the [heartbeat query](queries/heartbeat.kql) and replace the VM ID placeholders in a local copy. Save the latest UTC heartbeat for each VM and the two VMs' association lists before remediation.
+Follow [Select the existing workload](../../docs/platform-handoff.md#select-the-existing-workload) in the same Bash session; it prints labeled Windows and Linux resource IDs for the query placeholders. Keep the real IDs out of recordings and commits. Run the examples below from this episode directory. Confirm the workload group contains only the two approved VMs: the policy assignments apply to the **entire** workload resource group, not just these two query results. In the existing shared workspace, use the [heartbeat query](queries/heartbeat.kql) and replace the VM ID placeholders in a local copy. Save the latest UTC heartbeat for each VM and the two VMs' association lists before remediation.
 
 If Episode 6 skipped the extra rule because the signals were already covered, use the existing coverage as the walkthrough and do not deploy this lab. Otherwise open **Monitor > Data Collection Rules > `dcr-ep06-events` > Resources**. Verify this is the original rule in `rg-ep06-events-rule`, in the same subscription as the VMs and using the shared workspace. Record its full resource ID privately. Expect Linux to have one association to it (`dcra-ep06-events`) and Windows to have none. Other rule associations don't count. In Azure Resource Graph Explorer, [query by exact DCR and VM IDs](queries/coverage.kql), replacing all three placeholders in a local copy and restricting Explorer to this test subscription. Cross-check the DCR Resources list if Resource Graph is delayed.
 

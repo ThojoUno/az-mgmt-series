@@ -1,10 +1,10 @@
 // Run in the existing ALZ shared workspace. Select one query at a time.
+// In your local copy, replace the VM ID placeholders with the full IDs from the platform handoff.
 
-// 1. Verify recent ALZ baseline data for the two lab VMs.
+// 1. Verify recent ALZ baseline data for the two selected VMs.
 union withsource=Table Heartbeat, InsightsMetrics
 | where TimeGenerated > ago(30m)
-| where _ResourceId endswith '/resourceGroups/rg-ep06-ama-dcr/providers/Microsoft.Compute/virtualMachines/vm-ep06-linux'
-    or _ResourceId endswith '/resourceGroups/rg-ep06-ama-dcr/providers/Microsoft.Compute/virtualMachines/vm-ep06-win'
+| where _ResourceId in~ ('REPLACE_WITH_WINDOWS_VM_RESOURCE_ID', 'REPLACE_WITH_LINUX_VM_RESOURCE_ID')
 | summarize Rows = count(), Latest = max(TimeGenerated) by Table, Computer, _ResourceId
 
 // 2. Paste this run's exact marker, before and after linking Linux.
@@ -12,7 +12,7 @@ union withsource=Table Heartbeat, InsightsMetrics
 let runTag = 'REPLACE_WITH_RUN_TAG';
 Syslog
 | where TimeGenerated > ago(1h)
-| where _ResourceId endswith '/resourceGroups/rg-ep06-ama-dcr/providers/Microsoft.Compute/virtualMachines/vm-ep06-linux'
+| where _ResourceId =~ 'REPLACE_WITH_LINUX_VM_RESOURCE_ID'
 | where SyslogMessage contains_cs runTag
 | project TimeGenerated, Delay = ingestion_time() - TimeGenerated, Computer, SeverityLevel, SyslogMessage
 | order by TimeGenerated desc

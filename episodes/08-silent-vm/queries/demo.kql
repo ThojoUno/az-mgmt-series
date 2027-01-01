@@ -1,11 +1,14 @@
 // In the confirmed destination Log Analytics workspace, run each block separately.
-// Set the portal time picker to cover the query window. Paste the exact VM ARM ID(s);
-// the IDs below are placeholders. Do not use Computer as the VM identity.
+// In a local copy, replace REPLACE_WITH_WINDOWS_VM_RESOURCE_ID with the exact Windows
+// VM ARM ID (WIN_ID from the handoff) and REPLACE_WITH_LINUX_VM_RESOURCE_ID with the
+// exact Linux VM ARM ID (LINUX_ID). Paste the values inside the quotes; don't use
+// shell variable names, VM names or Computer as the VM identity.
+// Set the portal time picker to cover the query window.
 
 // 1. How recent is AMA Heartbeat for each expected VM? Keep the row even if it has no match.
 let expected = datatable(VM: string, VMResourceId: string) [
-    "vm-ep06-win",   "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-ep06-ama-dcr/providers/Microsoft.Compute/virtualMachines/vm-ep06-win",
-    "vm-ep06-linux", "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-ep06-ama-dcr/providers/Microsoft.Compute/virtualMachines/vm-ep06-linux"
+    "Windows", "REPLACE_WITH_WINDOWS_VM_RESOURCE_ID",
+    "Linux",   "REPLACE_WITH_LINUX_VM_RESOURCE_ID"
 ];
 let since = ago(1h);
 let freshAfter = ago(10m); // Triage example for a VM that should be running; not an Azure SLA.
@@ -24,7 +27,7 @@ expected
 // 2. Linux: did a known warning-or-higher user-facility row reach this workspace?
 // Replace the observation time and exact distinctive text with evidence recorded at the source.
 // Use a naturally occurring event if possible; do not change agent, DCR, or network settings.
-let vmId = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-ep06-ama-dcr/providers/Microsoft.Compute/virtualMachines/vm-ep06-linux";
+let vmId = "REPLACE_WITH_LINUX_VM_RESOURCE_ID";
 let windowStart = ago(30m); // Replace with a UTC datetime just before the source event.
 let expectedText = "REPLACE_WITH_DISTINCTIVE_SYSLOG_TEXT";
 Syslog
@@ -35,7 +38,7 @@ Syslog
 
 // 3. Windows: repeat for a known Application event that the DCR is expected to retain.
 // 100 is the episode's example Event ID. Use the actual expected Event ID and description.
-let vmId = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-ep06-ama-dcr/providers/Microsoft.Compute/virtualMachines/vm-ep06-win";
+let vmId = "REPLACE_WITH_WINDOWS_VM_RESOURCE_ID";
 let windowStart = ago(30m); // Replace with a UTC datetime just before the source event.
 let expectedEventId = 100;
 let expectedText = "REPLACE_WITH_DISTINCTIVE_WINDOWS_EVENT_TEXT";

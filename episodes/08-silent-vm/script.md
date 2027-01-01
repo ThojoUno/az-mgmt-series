@@ -6,15 +6,15 @@
 
 ## 0:00 The missing event
 
-> **Screen:** Open the workload-event query in the existing ALZ workspace, with IDs redacted. Run it during rehearsal. Use an on-screen card marked **Illustration** for any empty result not observed in the rehearsal.
+> **Screen:** Open the workload-event query in the expected destination workspace, with environment names and IDs redacted. Run it during rehearsal. Use an on-screen card marked **Illustration** for any empty result not observed in the rehearsal.
 
 The VM is running. You know it logged an event, but you can't find that event in Azure Monitor. Before reinstalling the agent, I want to know which problem I've got. Is the VM quiet in this workspace, or am I just missing that one kind of data?
 
-We're using the same Windows and Linux VMs from Episode 6. The landing zone already owns the workspace, the policy-managed agent, its identity and the baseline rules. Episode 6 added the event and syslog rule and linked it to Linux. Episode 7 uses policy to link it to Windows. We'll verify the handoff, not set up monitoring again.
+We're using the same approved Windows and Linux VMs selected in Episode 6 and reused in Episode 7. The landing zone already owns the shared workspace, the policy-managed agent, its identity and the baseline rules. In the workload-rule walkthrough, Episode 6 links the events and syslog rule to Linux, and Episode 7 uses policy to link it to Windows. We'll verify the handoff, not set up monitoring again.
 
 ## 0:45 Two symptoms, different first checks
 
-> **Screen:** [Symptom-first diagram](media/01-five-checks.png), then [query 1](queries/demo.kql). Highlight `Category`, `_ResourceId`, `LastHeartbeat` and the workspace picker.
+> **Screen:** [Symptom-first diagram](media/01-five-checks.png), then [query 1](queries/demo.kql). Show the placeholder version; in the private query copy, replace `REPLACE_WITH_WINDOWS_VM_RESOURCE_ID` with the exact ARM ID from `WIN_ID` and `REPLACE_WITH_LINUX_VM_RESOURCE_ID` with the one from `LINUX_ID`. Highlight `Category`, `_ResourceId`, `LastHeartbeat` and the workspace picker. Hide real names and IDs.
 
 Start with a recent Azure Monitor Agent heartbeat for the exact VM in the workspace that should get it. The query starts with the two resource IDs, not the log rows. That way it still shows a VM when its heartbeat is absent.[1][2][9]
 
@@ -24,7 +24,7 @@ If the heartbeat is fresh but the event isn't there, start at question five: wha
 
 ## 2:00 Agent and identity
 
-> **Screen:** Confirm the test-tenant CLI scope off camera. Run the [checker](lab/check-vm.sh) as shown in the [lab guide](README.md). Show the actual power and extension fields with full IDs obscured. Label the prior `Creating` example **Historical observation**, not a claim about this run.
+> **Screen:** Off camera, confirm the approved test tenant and subscription using the dedicated `AZURE_CONFIG_DIR` from [Select the existing workload](../../docs/platform-handoff.md#select-the-existing-workload). In that same Bash session, run the [checker](lab/check-vm.sh) as shown in the [lab guide](README.md): `bash lab/check-vm.sh "$RG" "$WIN_VM"` and `bash lab/check-vm.sh "$RG" "$LINUX_VM"`. Check the printed VM IDs against `WIN_ID` and `LINUX_ID`. Show actual power and extension fields with names and IDs obscured. Label the prior `Creating` example **Historical observation**, not a claim about this run.
 
 **One: is the agent there and running?** The checker reads the VM's Azure model and instance view. `Succeeded` means the extension provisioned; it doesn't tell you whether the process is healthy.[1]
 
@@ -40,7 +40,7 @@ An app identity on the VM doesn't tell me that the identity the agent asked for 
 
 ## 3:40 Rules and destinations
 
-> **Screen:** Show the actual complete association list (or call out `UNKNOWN`). Point to an inherited baseline DCR and to `dcr-ep06-events` if present. Open the workload DCR and trace its `dataFlows` alias to a destination. Mask workspace and subscription IDs.
+> **Screen:** Show the actual complete association list (or call out `UNKNOWN`). Point to an inherited baseline DCR and the workload DCR recorded in the handoff, if present. Open the workload DCR and trace its `dataFlows` alias to a destination. Mask resource names and IDs.
 
 **Three: does it have the right rule?** A VM can follow more than one rule. The checker lists its associations and every readable DCR's declared destinations. The DCR is configuration; data doesn't pass through the DCR resource itself.[4][7][8]
 
@@ -66,7 +66,7 @@ Before I blame a filter, I check that the event really occurred and that this is
 
 ## 7:35 Verify the data you needed
 
-> **Screen:** Run block 2 for Linux or block 3 for Windows only with a known source event, UTC time and exact VM ID. Show the matching columns and actual result. If the event isn't known or no fresh row appears, show **Workload delivery not verified**.
+> **Screen:** Run block 2 for Linux (`LINUX_ID`) or block 3 for Windows (`WIN_ID`) only with a known source event, UTC time and the matching full ARM ID in place of the placeholder. Show the matching columns and actual result, with names and IDs redacted. If the event isn't known or no fresh row appears, show **Workload delivery not verified**.
 
 I finish with two pieces of evidence: a recent AMA heartbeat in the baseline workspace and a fresh matching workload row in the expected `Event` or `Syslog` table.[9][10][11]
 Same VM, same event, right time window. Compare the source time with the row's timestamp and with ingestion time if you're checking a delivery budget. A late row is evidence of arrival, but it's not proof that the data arrived on time.[6]
@@ -75,7 +75,7 @@ If I don't know that the event happened, zero rows can't tell me where it went. 
 
 ## 8:40 Recap
 
-> **Screen:** [Five questions card](media/02-five-questions.png). Link the [lab guide](README.md) and [platform handoff](../../docs/platform-handoff.md).
+> **Screen:** [Five questions card](media/02-five-questions.png). Link the [lab guide](README.md) and [Select the existing workload](../../docs/platform-handoff.md#select-the-existing-workload).
 
 Look for a recent heartbeat first. If you don't have one where you expect it, start with agent, identity, rules and network. If you have one but still can't find the event, start with the rule and the data. In either case, the answer to “did this workload log arrive?” is a matching row in Logs, not a green icon.
 
@@ -89,9 +89,9 @@ Next episode: patch the existing workload without rebuilding the landing zone.
 
 ## Check before recording
 
-- [ ] Confirm the test tenant, Ep6 VM IDs and actual workspace with the [platform handoff](../../docs/platform-handoff.md). Verify Ep7's association, rather than assuming policy has applied.
+- [ ] Confirm the test tenant, subscription, approved VM pair and actual workspace with [Select the existing workload](../../docs/platform-handoff.md#select-the-existing-workload). Verify Ep7's association, rather than assuming policy has applied.
 - [ ] Rehearse the checker against both existing VMs. Read redacted outputs and compare associations and destinations with the portal. Leave unknown permissions or missing runtime evidence explicit.
-- [ ] Rehearse each KQL block in the intended Log Analytics workspace. Set the actual VM IDs, confirm the query window and record the source event and delivery window. If either OS has no known source event, don't claim it passed.
+- [ ] Rehearse each KQL block in the intended Log Analytics workspace with a private query copy. Replace the VM ID placeholders with the values of `WIN_ID` and `LINUX_ID`, confirm the query window and record the source event and delivery window. If either OS has no known source event, don't claim it passed.
 - [ ] Label all examples not observed in the rehearsal. Use older footage only as historical evidence. Don't manufacture an outage or change the shared platform to recreate a shot.
 - [ ] Review the endpoint list again. Redact subscription, tenant, workspace and identity IDs, usernames and any sensitive event or network details. Keep the content full screen.
 

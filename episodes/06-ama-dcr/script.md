@@ -6,7 +6,7 @@
 
 ## 0:00 Hook
 
-> **Screen:** `vm-ep06-linux` > Extensions. AzureMonitorLinuxAgent, then query 1 for baseline data and query 2 for the missing run marker. If the Syslog table doesn't exist yet, say so.
+> **Screen:** Selected Linux VM > Extensions. AzureMonitorLinuxAgent, then query 1 for baseline data and query 2 for the missing run marker. Use the full VM IDs in the queries, but hide real names and IDs on screen. If the Syslog table doesn't exist yet, say so.
 
 This VM looks perfectly healthy. The agent is installed. It checks in every minute, and I can see its CPU, memory and disk.
 
@@ -32,7 +32,7 @@ One thing to clear up: your data does not flow *through* the rule. The agent dow
 
 ## 1:50 What your landing zone already gives you
 
-> **Screen:** inherited `Deploy-VM-Monitoring`, then the existing rule sources from the handoff. Show `rg-ep06-ama-dcr` with `vm-ep06-win` and `vm-ep06-linux`.
+> **Screen:** inherited `Deploy-VM-Monitoring`, then the existing rule sources from the handoff. Show the approved Windows and Linux VMs in the same group from [Select the existing workload](../../docs/platform-handoff.md#select-the-existing-workload), with names and IDs hidden.
 
 I didn't install that agent. Earlier in this series we deployed the landing zone, and its policies did it. They added the agent, gave it an identity, and linked this VM to two rules.
 
@@ -70,7 +70,7 @@ Here's the extra rule with no machines linked. The rule alone won't collect anyt
 
 ## 5:30 Demo: connect it
 
-> **Screen:** the [lab guide's association command](README.md#3-link-linux-only-then-prove-the-filter). Show the exact Linux VM and DCR, then confirm the single new link.
+> **Screen:** the [lab guide's association command](README.md#3-link-linux-only-then-prove-the-filter). Point out the Linux VM and DCR variables, then confirm the single new link without showing the real IDs.
 
 Here's the whole fix. An association sits on the VM and points at a rule. I'm linking only Linux. Windows keeps its existing ALZ collection and we'll link this same rule to it next time.
 
@@ -137,18 +137,20 @@ I linked one Linux VM by hand. For two hundred, you wouldn't. Keep both VMs and 
 **Still to do:**
 
 - [ ] Film clips 1 and 2 again at full size
-- [ ] Verify the revised sequence: exact resource IDs, Linux-only link, fresh keeper, Windows still baseline-only
+- [ ] Verify the revised sequence: exact resource IDs, Linux-only link, fresh keeper, Windows still unlinked from the Episode 6 rule
 - [ ] Recheck the ALZ library in the week you record
 
 ## Sources
 
-Original source checks: December 22–30, 2026. Association, DCR-region and syslog docs rechecked December 31, 2026.
+Original source checks: December 22–30, 2026. Association, DCR-region and syslog docs rechecked December 31, 2026. Run Command and Kusto comparison syntax checked January 1, 2027.
 
 | Claim | Source |
 |---|---|
 | Rule and association definitions, many to many, data doesn't flow through the rule | [DCR overview](https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-rule-overview) |
 | DCR in the same region as the destination workspace | [Create or edit a DCR](https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-rule-create-edit) |
 | Single association scoped to a target VM and pointing at a DCR ID | [DCR associations](https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-rule-associations) and [Azure CLI reference](https://learn.microsoft.com/en-us/cli/azure/monitor/data-collection/rule/association) |
+| Run a marker command on the selected VM | [Azure CLI Run Command reference](https://learn.microsoft.com/en-us/cli/azure/vm/run-command?view=azure-cli-latest) |
+| Match whole VM resource IDs without depending on capitalization | [Kusto `in~`](https://learn.microsoft.com/en-us/kusto/query/in-operator?view=microsoft-fabric) and [Kusto `=~`](https://learn.microsoft.com/en-us/kusto/query/equals-operator?view=microsoft-fabric) |
 | Syslog collection, and the forwarding file the agent adds | [Collect Syslog events](https://learn.microsoft.com/en-us/azure/azure-monitor/vm/data-collection-syslog) |
 | Rule sections and `transformKql` | [DCR structure](https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-rule-structure) |
 | Charge when a filter drops more than 50% (waived for Analytics tables when Microsoft Sentinel is enabled) | [Transformations](https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-transformations) |

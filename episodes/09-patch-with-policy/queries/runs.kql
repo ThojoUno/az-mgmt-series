@@ -1,17 +1,21 @@
-// Azure Resource Graph Explorer: select only the Episode 6 workload subscription.
+// Azure Resource Graph Explorer: select only the approved workload subscription.
+// In a local copy, replace both occurrences of each placeholder with the full WIN_ID or LINUX_ID.
 // Begin with Episode 9 maintenance runs, then match per-VM installation results by run ID.
 // A run with no matching install row is not evidence that updates were installed.
 maintenanceresources
 | where type =~ 'microsoft.maintenance/applyupdates'
-| extend VmId = tolower(tostring(properties.resourceId)), Schedule = tostring(split(tostring(properties.maintenanceConfigurationId), '/')[-1]), RunId = tolower(tostring(properties.correlationId))
-| where VmId contains '/resourcegroups/rg-ep06-ama-dcr/providers/microsoft.compute/virtualmachines/'
-| where Schedule in~ ('mc-ep09-dev', 'mc-ep09-prod') and isnotempty(RunId)
+| extend VmId = tolower(tostring(properties.resourceId)), ScheduleId = tolower(tostring(properties.maintenanceConfigurationId)), RunId = tolower(tostring(properties.correlationId))
+| where VmId in~ ('REPLACE_WITH_WINDOWS_VM_RESOURCE_ID', 'REPLACE_WITH_LINUX_VM_RESOURCE_ID')
+| extend ScheduleScope = strcat(tostring(split(VmId, '/providers/microsoft.compute/virtualmachines/')[0]), '/providers/microsoft.maintenance/maintenanceconfigurations/')
+| where ScheduleId == strcat(ScheduleScope, 'mc-ep09-dev') or ScheduleId == strcat(ScheduleScope, 'mc-ep09-prod')
+| where isnotempty(RunId)
+| extend Schedule = tostring(split(ScheduleId, '/')[-1])
 | project VmId, Schedule, RunId, WindowStart = todatetime(properties.startDateTime), WindowEnd = todatetime(properties.endDateTime)
 | join kind=leftouter (
     patchinstallationresources
     | where type =~ 'microsoft.compute/virtualmachines/patchinstallationresults'
-    | where resourceGroup =~ 'rg-ep06-ama-dcr'
     | extend VmId = tostring(split(tolower(id), '/patchinstallationresults/')[0]), RunId = tolower(tostring(properties.maintenanceRunId))
+    | where VmId in~ ('REPLACE_WITH_WINDOWS_VM_RESOURCE_ID', 'REPLACE_WITH_LINUX_VM_RESOURCE_ID')
     | where isnotempty(RunId)
     | project VmId, RunId, InstallRecordId = id, Status = tostring(properties.status), Installed = toint(properties.installedPatchCount), Failed = toint(properties.failedPatchCount), Reboot = tostring(properties.rebootStatus)
   ) on VmId, RunId

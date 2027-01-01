@@ -29,8 +29,8 @@ FOLLOW ALONG
 Read-only lab, checker, and KQL:
 https://github.com/ThojoUno/az-mgmt-series/tree/HEAD/episodes/08-silent-vm
 
-Platform handoff and lab order:
-https://github.com/ThojoUno/az-mgmt-series/blob/HEAD/docs/platform-handoff.md
+Select the existing workload:
+https://github.com/ThojoUno/az-mgmt-series/blob/HEAD/docs/platform-handoff.md#select-the-existing-workload
 
 Use the existing workload from Episodes 6 and 7 in an approved test tenant. Episode 8 creates no resources; existing compute and logging costs still apply.
 
