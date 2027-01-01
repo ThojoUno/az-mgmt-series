@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-labelledby="title desc">
+  <title id="title">Heartbeat yes. Guest logs no.</title>
+  <desc id="desc">The VM is reporting baseline heartbeats but has no association to the new guest log collection rule.</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#233146"/></pattern>
+    <style>text{font-family:Arial,sans-serif;fill:#f4f6f8;font-weight:bold}.alt{fill:#ffa04d}</style>
+  </defs>
+  <rect width="1280" height="720" fill="#111924"/>
+  <rect width="1280" height="720" fill="url(#grid)"/>
+  <text x="82" y="166" font-size="86">Heartbeat yes.</text>
+  <text x="82" y="278" font-size="100" class="alt">Guest logs no.</text>
+  <path d="M437 489H848" fill="none" stroke="#ffa04d" stroke-width="7" stroke-dasharray="12 11"/>
+  <rect x="82" y="416" width="355" height="146" rx="15" fill="#172b45" stroke="#6cbcff" stroke-width="3"/>
+  <text x="260" y="508" font-size="56" text-anchor="middle">VM + AMA</text>
+  <rect x="848" y="416" width="350" height="146" rx="15" fill="#38291e" stroke="#ffa04d" stroke-width="3"/>
+  <text x="1023" y="508" font-size="52" text-anchor="middle">New DCR</text>
+  <circle cx="642" cy="489" r="45" fill="#ffa04d"/>
+  <path d="m625 472 34 34m0-34-34 34" stroke="#111924" stroke-width="9" stroke-linecap="round"/>
+</svg>

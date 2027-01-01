@@ -1,20 +1,19 @@
-// Run these in the log-ep07 workspace.
+// Existing ALZ shared workspace > Logs. Select and run each query separately.
+// Replace the marker in each query with the RUN_TAG printed after remediation.
 
-// 1. Which machines are reporting, and when did each one start?
-Heartbeat
-| where Category == "Azure Monitor Agent"
-| summarize FirstHeartbeat = min(TimeGenerated), LastHeartbeat = max(TimeGenerated) by Computer, OSType
-
-// 2. Did the performance rule arrive on both machines?
-Perf
-| summarize Samples = count(), Latest = max(TimeGenerated) by Computer
-
-// 3. Did the Windows event rule arrive?
+// 1. A fresh Windows Application error arrived from the remediated VM.
+let runTag = 'REPLACE_WITH_RUN_TAG';
 Event
-| where Source == "EP07"
-| project TimeGenerated, Computer, EventLog, EventID, RenderedDescription
+| where TimeGenerated > ago(1h)
+| where _ResourceId endswith '/resourceGroups/rg-ep06-ama-dcr/providers/Microsoft.Compute/virtualMachines/vm-ep06-win'
+| where EventLog =~ 'Application' and Source =~ 'EP07' and EventID == 100
+| where RenderedDescription contains_cs runTag or ParameterXml contains_cs runTag
+| project TimeGenerated, Computer, EventLog, EventID, RenderedDescription, ParameterXml
 
-// 4. Did the Linux syslog rule arrive?
+// 2. A fresh Linux error still arrived via Episode 6's manual association.
+let runTag = 'REPLACE_WITH_RUN_TAG';
 Syslog
-| where SyslogMessage has "EP07"
+| where TimeGenerated > ago(1h)
+| where _ResourceId endswith '/resourceGroups/rg-ep06-ama-dcr/providers/Microsoft.Compute/virtualMachines/vm-ep06-linux'
+| where SyslogMessage contains_cs runTag
 | project TimeGenerated, Computer, Facility, SeverityLevel, SyslogMessage

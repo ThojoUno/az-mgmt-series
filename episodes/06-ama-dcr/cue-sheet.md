@@ -1,65 +1,37 @@
 # Episode 6: cue sheet
 
-Film the shots in this order, not in the order they appear in the video. Shots 1 to 5 must be done **before** you link the rule. The words are in [script.md](script.md), and the commands are in the [lab guide](README.md).
+Film the before shots **before** creating the single Linux association. Steps refer to the [lab guide](README.md); keep the [platform handoff](../../docs/platform-handoff.md) private where it contains your real values.
 
 ## Before you film
 
-- [ ] Both VMs have a heartbeat (query 1).
-- [ ] The rule is deployed but not linked (lab guide, step 5).
-- [ ] "EP06 before the rule" was logged at least five minutes ago (step 6).
-- [ ] The terminal shows only `$`, with a large font and a cleared window.
-- [ ] Notifications are off.
-- [ ] The account menu, address bar and subscription IDs are out of the picture.
-
-For every shot, wait three seconds before you act and hold five seconds on the result.
+- [ ] `vm-ep06-win` and `vm-ep06-linux` in `rg-ep06-ama-dcr` have fresh baseline data in the shared workspace (query 1).
+- [ ] Inventory both VMs' effective collectors and confirm there is no equivalent or overlapping collection. Reuse existing coverage rather than filming a duplicate deployment.
+- [ ] Capture the Linux marker in its journal and check the existing workspace **before** creating the extra rule. If the marker arrives, stop the lab deployment.
+- [ ] After the approved rule-only deployment, `dcr-ep06-events` exists and neither VM is associated.
+- [ ] Notifications are off, and the account menu, address bar and real IDs are out of the picture.
 
 ## Before the link
 
-| Shot | Used at | On screen | Do | Say |
-|---|---|---|---|---|
-| 1 | 0:00 | VM > Extensions + applications | Rest the pointer on "Provisioning succeeded" | "This VM looks perfectly healthy." |
-| 2 | 0:00, 4:30 | Query 2 in Logs | Run it. Point at Heartbeat, then at Syslog with 0 | "There's also an error in its system log right now. And Azure has no idea." |
-| 3 | 1:50 | The landing zone's rules, one at a time | Open Data sources on each | "There are no Windows event logs, and no syslog." |
-| 4 | 3:15 | `lab/events-rule.bicep` | Scroll slowly: data sources, destinations, data flows, `transformKql` | "Every rule has the same three sections." |
-| 5 | 4:30 | `dcr-ep06-events` > Resources | Show the empty list | "This is the mistake. Everything looks finished." |
+| Shot | Used at | On screen | Action |
+|---|---|---|---|
+| 1 | 0:00 | Linux VM > Extensions, then query 1 | Show AMA and fresh baseline data. |
+| 2 | 0:00, 4:30 | Linux journal, then query 2 | Show the local error and the missing marker in Logs, or that Syslog isn't present yet. |
+| 3 | 1:50 | Inherited monitoring policy and baseline DCRs | Show what the ALZ rules actually collect on this workload. |
+| 4 | 3:15 | `lab/events-rule.bicep` | Show sources, shared workspace destination, streams and transforms. |
+| 5 | 4:30 | `dcr-ep06-events` > Resources | Show neither VM attached. |
 
-**Stop. Check that shots 1 to 5 are saved before you go on.**
+Save these shots before proceeding.
 
 ## Link and test
 
-| Shot | Used at | On screen | Do | Say |
-|---|---|---|---|---|
-| 6 | 5:30 | `events-association.bicep`, then the terminal | Run the deployment with `ASSOCIATE_RULE=true` (step 8) | "Here's the whole fix." |
-| 7 | 5:30 | Terminal | Run step 9. Cut the wait, then point at `10-azuremonitoragent-omfwd.conf` | "Here it took about three minutes." |
-| 8, clip 1 | 5:30 | Terminal | Log "keep me" and "drop me", without the third message in step 10. Cut the wait, then hold on both messages | "I'm writing two errors to this machine's own log. One I want to keep, and one is just noise." |
-| 9, clip 2 | 5:30 | Query 3 in Logs | Wait five minutes after shot 8. Run it once off camera, then film it | "Just the one. The filter dropped the other before it was stored." |
-| 10 | 7:15 | The VM's three rules | Scroll the list once | "That's three associations. Each one is one machine, one rule." |
-
-Run Command can take more than five minutes. Keep recording and cut the wait later.
-
-## Clip 2, step by step
-
-1. Open the workspace > **Logs**, in KQL mode. Close any side panels.
-2. Paste query 3. Add `| where TimeGenerated > ago(1h)` as its second line, so older tests don't show.
-3. Run it once off camera. Expect one row: "EP06 keep me".
-4. Draw the recording box around the query and results only.
-5. Start recording and wait three seconds. Select **Run**, then hold five seconds on the result.
-6. Stop, save the file, and play it back before you change anything.
+| Shot | Used at | On screen | Action |
+|---|---|---|---|
+| 6 | 5:30 | Terminal or DCR Resources list | Create exactly one link under Linux; show Windows is still absent from this rule. |
+| 7 | 5:30 | Terminal | Show the forwarding file if useful; cut the wait and avoid treating it as ingestion proof. |
+| 8, clip 1 | 5:30 | Linux journal | Write `keep me`, `drop me`, and optionally `too quiet` with the same run tag; show the local messages. |
+| 9, clip 2 | 5:30 | Shared workspace Logs | After the keeper arrives and ingestion settles, show only the keeper matched query 2 for that run. |
+| 10 | 7:15 | Linux VM's rule list | Point out inherited links versus the single new link. |
 
 ## Voice only
 
-Record these over [diagram 1](media/01-missing-association.png), [diagram 2](media/02-connected.png), [diagram 3](media/03-three-rules.png) or a still:
-
-| Used at | Section |
-|---|---|
-| 0:40 | The three parts |
-| 7:15 | Why small rules, over diagram 3 after shot 10 |
-| 8:00 | Identity, endpoints and network |
-| 9:00 | Wrap |
-
-## Optional: Windows version of clips 1 and 2
-
-The script uses Linux. To show Windows instead, or as a Short:
-
-1. Run step 11 of the lab guide in place of shot 8.
-2. Run query 4 in place of query 3. Expect one row: event 100.
+Record the three parts over [diagram 1](media/01-missing-association.png) and [diagram 2](media/02-connected.png). Use [diagram 3](media/03-three-rules.png) for the example with several associations. Do not create a Windows link for a bonus shot; Windows is the missing association Episode 7 remediates. Keep the VMs, DCR and Linux link for that episode.

@@ -1,6 +1,7 @@
 using 'main.bicep'
 
-param adminUsername = 'labadmin'
-param adminPassword = readEnvironmentVariable('LAB_ADMIN_PASSWORD')
-param windowsImageVersion = readEnvironmentVariable('WINDOWS_IMAGE_VERSION', 'latest')
-param tags = { Purpose: 'az-mgmt-series', Episode: '09' }
+// Use the same future Central-time value for both previews and deployments.
+param startDateTime = readEnvironmentVariable('EP09_START')
+
+// Review the exact VM membership before overriding this to Default.
+param policyEnforcementMode = 'DoNotEnforce'

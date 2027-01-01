@@ -5,7 +5,7 @@
 Episodes 1–13 (the core arc: empty tenant → governed, monitored, patched
 landing zone) stay as they are in `series-outline.md`. This document proposes
 three additional tracks the brand needs, to be slotted in *after* the core arc.
-Episodes 0 and 22 are standalone extras and use none of these numbers.
+Episodes 0 and 22 are optional extras after the ALZ/AMBA platform is in place; they use none of these numbers. No additional track redeploys an ALZ- or AMBA-owned component.
 
 ## Track A — Observability depth
 

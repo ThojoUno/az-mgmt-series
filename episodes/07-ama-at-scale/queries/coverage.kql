@@ -1,41 +1,16 @@
-// Run these in Azure Resource Graph Explorer, not in the Log Analytics workspace.
-
-// 1. Which VMs have the identity, the agent and at least one rule?
-resources
-| where type =~ 'microsoft.compute/virtualmachines' and resourceGroup =~ 'rg-ep07-ama-policy'
-| project vmId = tolower(id), VM = name, HasIdentity = tolower(tostring(identity.userAssignedIdentities)) contains '/id-ep07-agent"'
+// Azure Resource Graph Explorer. Select only the workload test subscription.
+// Replace REPLACE_WITH_EP06_DCR_RESOURCE_ID with the exact ID from the original rule.
+// Expected before remediation: Linux = 1 (manual), Windows = 0. After: both = 1.
+Resources
+| where type =~ 'microsoft.compute/virtualmachines'
+| where resourceGroup =~ 'rg-ep06-ama-dcr' and name in~ ('vm-ep06-win', 'vm-ep06-linux')
+| project VM = name, VmId = tolower(id)
 | join kind=leftouter (
-    resources
-    | where type =~ 'microsoft.compute/virtualmachines/extensions'
-    | where tostring(properties.type) in~ ('AzureMonitorWindowsAgent', 'AzureMonitorLinuxAgent')
-    | project vmId = tolower(substring(id, 0, indexof(tolower(id), '/extensions/'))), Agent = tostring(properties.provisioningState)
-  ) on vmId
-| join kind=leftouter (
-    insightsresources
+    InsightsResources
     | where type =~ 'microsoft.insights/datacollectionruleassociations'
-    | extend vmId = tolower(substring(id, 0, indexof(tolower(id), '/providers/microsoft.insights/')))
-    | summarize Rules = count() by vmId
-  ) on vmId
-| project VM, HasIdentity, Agent, Rules
-
-// 2. Which agents are told to sign in with an identity their VM doesn't have?
-// Policy can call these VMs compliant. Looks at every subscription you can read.
-resources
-| where type =~ 'microsoft.compute/virtualmachines/extensions'
-| where tostring(properties.type) in~ ('AzureMonitorWindowsAgent', 'AzureMonitorLinuxAgent')
-| extend signIn = properties.settings.authentication.managedIdentity
-| where tostring(signIn['identifier-name']) =~ 'mi_res_id'
-| project vmId = tolower(substring(id, 0, indexof(tolower(id), '/extensions/'))), Expected = tolower(tostring(signIn['identifier-value']))
-| join kind=inner (
-    resources
-    | where type =~ 'microsoft.compute/virtualmachines'
-    | project vmId = tolower(id), VM = name, resourceGroup, Actual = tolower(tostring(identity.userAssignedIdentities))
-  ) on vmId
-| where not(Actual contains Expected)
-| project VM, resourceGroup, Expected, Actual
-
-// 3. Which VMs still have the Dependency Agent, which retires June 30, 2028?
-resources
-| where type in~ ('microsoft.compute/virtualmachines/extensions', 'microsoft.hybridcompute/machines/extensions')
-| where tostring(properties.publisher) =~ 'Microsoft.Azure.Monitoring.DependencyAgent'
-| project Machine = tostring(split(id, '/')[8]), resourceGroup, subscriptionId
+    | where tostring(properties.dataCollectionRuleId) =~ 'REPLACE_WITH_EP06_DCR_RESOURCE_ID'
+    | extend VmId = tolower(substring(id, 0, indexof(tolower(id), '/providers/microsoft.insights/')))
+    | summarize Links = count(), AssociationNames = make_set(name) by VmId
+  ) on VmId
+| project VM, Links = coalesce(Links, 0), AssociationNames
+| order by VM asc

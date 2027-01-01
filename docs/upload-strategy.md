@@ -28,7 +28,7 @@ in every episode — showing failures is what competitors skip.
   - Category → Science & Technology.
   - Description: keyword paragraph + playlist link + repo link + pinned comment
     pointing at the series.
-  - Decide when episode 2 (bootstrap/pipelines) is recorded: replace the clip
+  - Decide when episode 3 (bootstrap and pipelines) is recorded: replace the clip
     with a proper video, or keep it as the series' teaser Short.
 - [ ] Channel banner: series name + tagline. About text with keywords:
   Azure, landing zone, Azure Monitor, Update Manager, Bicep, MSP.
@@ -39,20 +39,20 @@ in every episode — showing failures is what competitors skip.
   text, pinned comment, X thread, LinkedIn post); the user records, narrates
   and uploads in YouTube Studio. No API client or browser automation needed.
 
-## Release order — search first, arc second
+## Release order — ALZ first
 
-The order is set in [series-outline.md](series-outline.md): 8, 9, then 0 to 7.
-Episodes 8 and 9 go first as search-optimized fix videos, because their labs work
-without the landing zone. Cards and end screens wire everything to the playlist.
+Publish the core lessons in order, **1 through 13**, as specified in the [series outline](series-outline.md). Record the read-only preview (1) after 11. Do not publish a downstream lab before viewers can reproduce its ALZ prerequisites; deploy or verify AMBA in 10 before tuning its alerts.
 
-| Order | Episode | Title candidate | Angle |
-|---|---|---|---|
-| 1 | 8 — silent VM | "Azure VM Not Reporting to Azure Monitor? Here's the Fix" | Symptom-first; validated format |
-| 2 | 9 — patch policy | "Patch Every Azure VM with One Policy (Azure Update Manager)" | Keyword-first; Patch Tuesday hook |
-| 3 | 0 — $0 landing zone | "How Much of an Azure Landing Zone Can You Build for $0?" | Cost hook; opens the arc |
-| 4+ | 1–5 arc | Keep outline titles | Playlist spine |
-| Then | 6 — AMA/DCR | "Azure Monitor Agent Explained: DCRs, Associations & Data Flow" | Explainer for the search terms |
-| Then | 7 — AMA at scale | "Onboard 100s of Azure VMs to Azure Monitor with Policy" | Scale pain point |
+| Order | Episode | Angle |
+|---|---|---|
+| 1 | Finished environment | Read-only outcome preview, recorded after 11 |
+| 2–5 | Plan, bootstrap, deploy, verify | Reproducible ALZ accelerator path; title each video for the problem it solves |
+| 6–8 | Telemetry, monitoring at scale, silent VM | One platform and workload; keep 8 symptom-first for search and link to its prerequisites |
+| 9–11 | Patch rings, AMBA, tuning | Own schedule assignment and alerting in separate lessons |
+| 12–13 | Onboarding and Day 2 | Reuse the same platform; verify inheritance and operation |
+| Optional after 11 | 0 and 22 | Billing inspection (0); data-only reporting extra (22), on hold pending verification |
+
+Use shorts and the read-only episode 1 preview for early discovery. Do not use a standalone deployment to bypass the order. Every description links to its prerequisite and the next lesson. Use symptom-first titles where useful even though the lab is not standalone.
 
 ## Cadence and format
 

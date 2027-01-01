@@ -1,208 +1,91 @@
-# Episode 9: Patch every VM with policy
+# Episode 9: Schedule Azure VM patching with Azure Policy
 
-- [script.md](script.md): full script with screen directions
-- [description.md](description.md): video description, ready to paste
-- [lab/](lab): the VMs, and settings for the [Azure Update Manager accelerator](../../accelerators/azure-update-manager/README.md)
-- [queries/](queries): coverage and patch run queries for Azure Resource Graph
-- [media/](media): diagrams as SVG sources and PNG exports, and the thumbnail
+Azure Landing Zones (ALZ) owns periodic assessment. This lab adds two opt-in installation schedules to the existing Episode 6 VMs. It does not deploy VMs, networking, assessment policy or alerts. See the [platform handoff](../../docs/platform-handoff.md), [recording script](script.md) and [video description](description.md).
 
-**Status:** the templates compile. Nothing here has been validated against Azure or deployed yet.
+**Status:** Offline Bicep and Pester checks only. Azure validation, what-if results, policy behavior, queries and run history have not been tested in Azure.
 
 ## Before you start
 
-- You need **Owner** on a test subscription, because the lab creates role assignments. You also need 8 free vCPUs for the Basv2 VM family in your region.
-- **It costs money while it runs:** four small VMs, a NAT gateway, a public IP address and two alert rules. Update Manager itself is free for Azure VMs. Delete the lab the same day.
-- **It patches and can reboot machines.** Only VMs with a `PatchRing` tag of `ep09-dev`, `ep09-prod` or `ep09-demo` are included. Don't put those tags on anything else, and don't remove `machineTags` from the rings.
-- Use Bash, with Azure CLI 2.72 or later signed in to your test tenant. Azure Cloud Shell works. Run everything from this folder, in one terminal.
-- Allow about five hours for the patch run, and up to seven more for the alert.
+- Use the approved test landing-zone subscription from Episodes 4 and 5, with the [Episode 6](../06-ama-dcr/README.md) disposable VMs `vm-ep06-win` and `vm-ep06-linux` in `rg-ep06-ama-dcr`. Do not run this in a production subscription; `prod` is just a label in this lab. If the test VMs were cleaned up, stop. This episode cannot recreate them.
+- Use Bash and a current Azure CLI with Bicep. Run examples from this folder in the approved test CLI context. Verify the active tenant and subscription first with `az account show`. Check that `Microsoft.Maintenance` and `Microsoft.PolicyInsights` are registered, and that you are allowed to deploy in the lab resource group and create policy and RBAC assignments there (for example, Owner on the lab resource group).
+- This can **install patches and reboot** an opted-in VM. Keep it up only as long as needed. Update Manager itself has no additional charge for Azure VMs; the existing compute, disks, networking and monitored data can still cost money. There are no new VM, network or alert resources in this lab.
 
-Check the tenant and subscription first:
+## 1. Verify assessment and check who already owns scheduling
+
+1. In **Policy > Assignments**, include inherited assignments and confirm `Enable-AUM-CheckUpdates` applies to the workload subscription. In **Azure Update Manager > Machines**, confirm periodic assessment is enabled for both VMs. Under **History > By machines**, look for a recent assessment. The [assessment query](queries/assessment.kql) shows the latest assessment inventory in Azure Resource Graph. If assessment is missing, resolve it through the ALZ owner and inherited assignment; do not add a duplicate here.
+2. In Update Manager and **Maintenance configurations**, review existing scheduled updates, including any dynamic scopes that could match either VM after a tag change. Also check inherited schedule policies and any external patching process. If the same VM or window already has an owner, stop and agree on one schedule owner rather than stacking schedules. [The coverage query](queries/coverage.kql) gives a starting inventory of direct links; it does not rule out dynamic scope or tools outside Azure.
+3. Confirm the two disposable VMs are the only intended targets. Note each VM's existing `PatchRing` tag and patch orchestration setting so you can restore them later. If the tag is already in use, stop and resolve that overlap. In the portal, set `PatchRing=ep09-dev` on `vm-ep06-win` only. Leave `vm-ep06-linux` without a ring tag as the control. Do not tag any other machines.
+
+## 2. Preview the rings without enforcing them
+
+| Lab ring | Opt-in tag | Recurrence | Window (Central time) |
+|---|---|---|---|
+| dev | `PatchRing=ep09-dev` | `Month Second Tuesday Offset1` | Day after Patch Tuesday, 3 hours |
+| prod | `PatchRing=ep09-prod` | `Month Third Tuesday Offset1` | Seven days after dev, 3 hours 55 minutes |
+
+The resource group, Azure VM resource type and exact ring tag all limit membership. Both rings support the lab's Windows and Linux Azure VMs. Leave prod empty in the initial demo; test it separately on the disposable Linux VM only if needed, with a fresh membership review.
+
+Set the schedule start date and local time in Central time (`yyyy-MM-dd HH:mm`). Pick a date safely in the future with time to review and remediate; Microsoft requires at least 15 minutes' notice when creating the schedule. Keep the same value for both previews and deployments. Confirm the **next run** displayed by Azure matches the intended recurrence before depending on it.
+
+For each deployment, run `az deployment group validate` first (replace `what-if` with `validate` in the command below). Then review what-if:
 
 ```bash
-az account show --query "{tenant: tenantId, subscription: name}" --output table
+export EP09_START='<future Central date and time>'
+RG=rg-ep06-ama-dcr
+az deployment group what-if --name ep09-schedules --resource-group "$RG" --parameters lab/main.bicepparam
 ```
 
-These should all print `Registered`:
+Expect only Episode 9 maintenance configurations, policy assignments with system-assigned identities, and Contributor grants scoped to this resource group (not the subscription). Stop if you see unrelated changes or an inconclusive preview. After review and approval, run the same command with `create` in place of `what-if`.
+
+In **Policy > Compliance**, review `ep09-patch-dev` and `ep09-patch-prod` at the lab resource group. Allow time for evaluation, or request it with `az policy state trigger-scan --resource-group "$RG"`. Expect Windows to be non-compliant for the dev assignment (eligible but not yet attached), Linux not to be an applicable target, and no applicable prod target. Treat unexpected targets as a stop condition. What-if previews the deployment; policy compliance is the separate membership check.
+
+**Do not start a remediation task during this preview.** `DoNotEnforce` stops policy from applying its effect on its own, but still allows manual remediation.
+
+## 3. Enable and attach the dev VM
+
+Preview the same deployment with `Default`:
 
 ```bash
-for p in Compute Network Maintenance Insights ManagedIdentity PolicyInsights; do az provider show --namespace Microsoft.$p --query registrationState --output tsv; done
+az deployment group what-if --name ep09-schedules --resource-group "$RG" \
+  --parameters lab/main.bicepparam --parameters policyEnforcementMode=Default
 ```
 
-## 1. Create the existing machines
+After review and approval, run it with `create` in place of `what-if`. For machines that already existed, create an explicit remediation task on **only** the dev assignment after rechecking membership. The full assignment ID keeps the task on the lab policy:
 
-1. Set a throwaway password. You never need to type it again:
+```bash
+RG_ID="$(az group show --name "$RG" --query id --output tsv)"
+az policy remediation create --name ep09-dev-onboard --resource-group "$RG" \
+  --policy-assignment "$RG_ID/providers/Microsoft.Authorization/policyAssignments/ep09-patch-dev" \
+  --resource-discovery-mode ReEvaluateCompliance
+```
 
-   ```bash
-   export LAB_ADMIN_PASSWORD="$(openssl rand -base64 24)aA1!"
-   ```
+Finish changes at least 15 minutes before the actual maintenance window. Wait for remediation to finish. In **Azure Update Manager > Machines**, confirm `vm-ep06-win` has `mc-ep09-dev` and **Customer Managed Schedules**. The [coverage query](queries/coverage.kql) compares the direct schedule link with assessment and patch modes. Verify that both VMs still have periodic assessment and that `vm-ep06-linux` has no Episode 9 maintenance assignment. If assessment changes, stop and check the inherited ALZ assignment with its owner. A ring tag or a policy compliance result is not proof that the window can run.
 
-2. Pick an older Windows image, so there's something to install. Choose one from two or three months ago:
+Changing or removing a ring tag is not cleanup for a schedule link already deployed. Detach the old link before opting a VM into a different ring.
 
-   ```bash
-   az vm image list --location eastus --publisher MicrosoftWindowsServer --offer WindowsServer --sku 2022-datacenter-g2 --all --query "[?sku=='2022-datacenter-g2'].version" --output tsv
-   ```
+## 4. Prove a scheduled run
 
-   ```bash
-   export WINDOWS_IMAGE_VERSION="<version from the list>"
-   ```
+Keep the opted-in VM up from at least 15 minutes before the window until the run completes. Plan the lab and recording around the next dev window; this lab does not create a temporary daily schedule.
 
-3. Preview, then deploy:
+In **Azure Update Manager > History > By maintenance run ID**, open the completed `mc-ep09-dev` run and check its run ID, time, and participating machine. Open the per-VM operation result for status, installed or failed update counts, and reboot outcome. Use the [run query](queries/runs.kql) in Azure Resource Graph Explorer to tie the maintenance run ID to its VM installation result. The portal is the primary check if the query has not populated or cannot correlate the rows.
 
-   ```bash
-   az deployment sub what-if --name ep09-vms --location eastus --parameters lab/main.bicepparam
-   ```
+Keep the evidence separate: **assessment** says what is missing; **coverage** says which schedule is linked; **run history** shows whether that schedule actually ran and what it installed. A completed run can install zero updates. Do not present a missing run or an assessment as successful patching. Routing comes in Episode 10 and alert coverage in Episode 11; neither is deployed here. [Microsoft sources and the recording checklist](script.md#check-before-recording) cover what still needs proof.
 
-   ```bash
-   az deployment sub create --name ep09-vms --location eastus --parameters lab/main.bicepparam
-   ```
+## Offline checks
 
-## 2. Deploy the rings without enforcing them
+With PowerShell 7, Pester 5, `~/.azure/bin/bicep` and the public AVM modules already cached, run this from the episode folder:
 
-1. Set your alert address, and a start time for the demo ring three hours from now:
+```bash
+pwsh -NoProfile -Command 'Invoke-Pester -Path tests -Output Detailed'
+```
 
-   ```bash
-   export ALERT_EMAIL="<your address>"
-   export DEMO_START="$(date -u -d '+3 hours' '+%Y-%m-%d %H:%M')"
-   echo "$DEMO_START UTC"
-   ```
-
-2. Check that `startDateTime` for the dev and prod rings in `lab/patching.bicepparam` is still in the future. Then preview and deploy:
-
-   ```bash
-   az deployment sub what-if --name ep09-patching --location eastus --parameters lab/patching.bicepparam
-   ```
-
-   ```bash
-   az deployment sub create --name ep09-patching --location eastus --parameters lab/patching.bicepparam
-   ```
-
-3. Ask policy to check the VMs. This can take several minutes:
-
-   ```bash
-   az policy state trigger-scan --resource-group rg-ep09-patching
-   ```
-
-4. In the portal, open **Policy > Compliance** and look at each `Patch ring ep09-...` assignment. `vm-ep09-win` should be non-compliant with the demo ring and `vm-ep09-app` with the dev ring. `vm-ep09-untagged` shouldn't appear in any of them.
-
-> `DoNotEnforce` stops policy from acting by itself. It **doesn't** stop remediation tasks. If you start one now, it changes the machines.
-
-## 3. Turn it on
-
-1. Preview and deploy again, this time with enforcement on:
-
-   ```bash
-   az deployment sub what-if --name ep09-patching --location eastus --parameters lab/patching.bicepparam --parameters policyEnforcementMode=Default
-   ```
-
-   ```bash
-   az deployment sub create --name ep09-patching --location eastus --parameters lab/patching.bicepparam --parameters policyEnforcementMode=Default
-   ```
-
-2. Attach the machines that already existed. Finish this at least 30 minutes before `DEMO_START`:
-
-   ```bash
-   for ring in ep09-demo ep09-dev; do
-     az policy remediation create --name "$ring-first" --policy-assignment "aum-ring-$ring" --resource-discovery-mode ReEvaluateCompliance --output table
-   done
-   ```
-
-3. Create a new VM. Its template says nothing about patching, except for its ring tag:
-
-   ```bash
-   az deployment group create --name ep09-new --resource-group rg-ep09-patching --parameters lab/new-vm.bicepparam
-   ```
-
-4. After about 20 minutes, run `queries/coverage.kql` in **Azure Resource Graph Explorer**. Expect three scheduled VMs, and `vm-ep09-untagged` with no schedule.
-
-## 4. Look at the patch run
-
-Leave `vm-ep09-win` running. The window opens at `DEMO_START` and lasts three hours. Then run the first query in `queries/runs.kql`. You can also find the run in **Azure Update Manager > History**.
-
-## 5. Break it
-
-1. Damage the package list on `vm-ep09-app`, so that it can't look for updates:
-
-   ```bash
-   az vm run-command invoke -g rg-ep09-patching -n vm-ep09-app --command-id RunShellScript --scripts "echo 'deb this-is-broken' > /etc/apt/sources.list.d/broken.list"
-   ```
-
-2. Ask for an assessment, which should fail:
-
-   ```bash
-   az vm assess-patches -g rg-ep09-patching -n vm-ep09-app
-   ```
-
-3. Check the second query in `queries/runs.kql`. The alert rules run every 6 hours, so the email can take that long.
-
-4. Repair it, and assess again:
-
-   ```bash
-   az vm run-command invoke -g rg-ep09-patching -n vm-ep09-app --command-id RunShellScript --scripts "rm /etc/apt/sources.list.d/broken.list"
-   ```
-
-   ```bash
-   az vm assess-patches -g rg-ep09-patching -n vm-ep09-app
-   ```
-
-## If something doesn't happen
-
-| What you see | Look at |
-|---|---|
-| A VM has no schedule | Its `PatchRing` tag. Matching is case sensitive. If the tag is right and the VM is older than the assignment, remediate it |
-| A VM has a schedule but wasn't patched | Was it running at least 15 minutes before the window? Is its patch mode `AutomaticByPlatform`? |
-| The run finished with nothing installed | The image was already up to date. Use an older `WINDOWS_IMAGE_VERSION` |
-| Remediation failed | **Policy > Remediation** > the task > the resource > **Related events** |
+The tests compile the template and parameters and check their deployment boundaries without connecting to Azure.
 
 ## Clean up
 
-Remove the subscription roles **before** the policy assignments. Each ring's identity has Contributor on the whole subscription, and the alert identity has Reader.
+For the core series, retain the approved schedule and its evidence for episode 12 so the learner can see an already-owned configuration onboard a new opted-in VM. Keep future installation windows and reboots in mind. If continuing later is not approved, clean up now and use the captured evidence in episode 12 instead. Do not create a duplicate schedule.
 
-1. Collect the four identities. This should print `4`. If it doesn't, stop and find out why:
-
-   ```bash
-   SUB_SCOPE="/subscriptions/$(az account show --query id --output tsv)"
-   IDS="$(az policy assignment list --query "[?starts_with(name, 'aum-ring-ep09-')].identity.principalId" --output tsv)
-   $(az identity show --resource-group rg-aum-lab --name id-aum-lab-alerts --query principalId --output tsv)"
-   echo "$IDS" | grep -c .
-   ```
-
-2. Remove their roles:
-
-   ```bash
-   for id in $IDS; do az role assignment delete --assignee-object-id "$id" --scope "$SUB_SCOPE"; done
-   ```
-
-3. Check that the roles are gone. This should print nothing:
-
-   ```bash
-   for id in $IDS; do az role assignment list --assignee-object-id "$id" --scope "$SUB_SCOPE" --query "[].roleDefinitionName" --output tsv; done
-   ```
-
-4. Delete the policy assignments:
-
-   ```bash
-   for ring in dev prod demo; do az policy assignment delete --name "aum-ring-ep09-$ring" --scope "$SUB_SCOPE"; done
-   ```
-
-5. Delete the VMs, then the schedules and alerts:
-
-   ```bash
-   az group delete --name rg-ep09-patching
-   ```
-
-   ```bash
-   az group delete --name rg-aum-lab
-   ```
-
-6. Check that no assignments are left. This should print nothing:
-
-   ```bash
-   az policy assignment list --query "[?starts_with(name, 'aum-ring-ep09-')].name" --output tsv
-   ```
-
-## Use it for real
-
-- Deploy the [accelerator](../../accelerators/azure-update-manager/README.md) at a management group. It runs the module from this lab for each subscription you list.
-- Azure landing zones already turn on the daily assessment, with the `Enable-AUM-CheckUpdates` assignment. This lab doesn't, so it asks for assessments by hand.
-- East of about UTC+6, don't start the dev ring at midnight with `Offset1`. That's before Microsoft releases the updates. Use `Offset2`, or start later in the day.
-- Arc servers join the same way, but this lab doesn't include one. Update Manager charges for some of them.
+1. After the run ends, stop any Episode 9 remediation still in progress. Prevent reattachment before removing links: if the assignments are still enforced, switch both Episode 9 assignments to `DoNotEnforce` (preview the change first). Restore the recorded `PatchRing` values on any tagged VMs, or remove just the lab tag if none was present before.
+2. Remove the VM links from **Machines** on the Episode 9 maintenance configurations. Check for both `mc-ep09-dev` and `mc-ep09-prod`. Restore the original patch orchestration on any remediated VM, leaving the periodic assessment setting unchanged. These steps cannot undo installed updates.
+3. In **Policy > Assignments**, record the principal IDs of `ep09-patch-dev` and `ep09-patch-prod`. In the lab resource group's **Access control (IAM)**, remove only their Episode 9 Contributor grants. Delete those two policy assignments and the two Episode 9 maintenance configurations. If a deployment was partial, inspect what actually exists rather than deleting by prefix.
+4. Confirm that no Episode 9 schedule links, policy assignments or identity grants remain and that ALZ's assessment still applies. Do not delete the Episode 6 resource group, VMs, DCRs or any ALZ/AMBA-owned resources. Follow the Episode 6 guide for eventual workload cleanup.

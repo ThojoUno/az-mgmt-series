@@ -1,5 +1,7 @@
 # Episode 22: video description
 
+Publication on hold until the access guard and assessment status are verified.
+
 Before you publish:
 
 - Replace the chapter times. These are the planned times from the script, not the edited video.
@@ -15,7 +17,7 @@ Build a Free Daily Patch Report for Your Azure VMs
 ```text
 Which of your servers are missing security updates today? If you have to sign in to three places to answer that, let's fix it.
 
-In this video a small PowerShell runbook checks every VM once a day and publishes one web page: what's missing, what failed policy, and which machines nobody has checked. It's built on Azure's always-free limits. And because that page is also a shopping list for an attacker, we lock it with an app registration and a group, then try to break in.
+In this draft a small PowerShell runbook reads the latest available assessment and policy data once a day and publishes one web page: what's missing, what failed policy, and which machines nobody has checked. It's built on Azure's always-free limits. And because that page is also a shopping list for an attacker, we lock it with an app registration and a group, then try to break in.
 
 You'll learn how to:
 - Ask Azure Resource Graph about updates and policy in one go

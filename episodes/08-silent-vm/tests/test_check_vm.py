@@ -1,0 +1,138 @@
+"""Offline contract tests: execute the real checker with an allowlisted az stub."""
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+
+CHECKER = Path(__file__).resolve().parents[1] / 'lab' / 'check-vm.sh'
+VM_ID = ('/subscriptions/00000000-0000-0000-0000-000000000001'
+         '/resourceGroups/rg-ep06-ama-dcr/providers/Microsoft.Compute/virtualMachines/vm-ep06-linux')
+
+# Only VM lookup and ARM GETs on the fixture routes are allowed.
+AZ_STUB = r'''#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$AZ_CALL_LOG"
+case "$*" in
+  'vm show '*) printf '%s\n' "$TEST_VM_ID" ;;
+  'rest --method get '*)
+    case "$*" in
+      *'/extensions?'*)
+        if [[ "$TEST_CASE" == identity-* ]]; then
+          printf '{"value":[{"properties":{"publisher":"Microsoft.Azure.Monitor","type":"AzureMonitorLinuxAgent","provisioningState":"Succeeded","settings":{"authentication":{"managedIdentity":{"identifier-name":"mi_res_id","identifier-value":"%s/id-alz-ama"}}}}}]}\n' "$TEST_IDENTITIES"
+        elif [[ "$TEST_CASE" == unknown-state ]]; then
+          printf '%s\n' '{"value":[{"properties":{"publisher":"Microsoft.Azure.Monitor","type":"AzureMonitorLinuxAgent"}}]}'
+        elif [[ "$TEST_CASE" == windows ]]; then
+          printf '%s\n' '{"value":[{"properties":{"publisher":"Microsoft.Azure.Monitor","type":"AzureMonitorWindowsAgent","provisioningState":"Failed"}}]}'
+        else
+          printf '%s\n' '{"value":[{"properties":{"publisher":"Microsoft.Azure.Monitor","type":"AzureMonitorLinuxAgent","provisioningState":"Creating"}}]}'
+        fi ;;
+      *'dataCollectionRuleAssociations?'*)
+        if [[ "$TEST_CASE" != multiple && "$TEST_CASE" != denied-rule && "$TEST_CASE" != denied-page ]]; then
+          printf '%s\n' '{"value":[]}'
+        elif [[ "$*" == *skiptoken* ]]; then
+          if [[ "$TEST_CASE" == denied-page ]]; then printf 'Fixture: Forbidden\n' >&2; exit 1; fi
+          printf '{"value":[{"name":"workload-events","properties":{"dataCollectionRuleId":"%s/dcr-ep06-events"}},{"name":"configuration-endpoint","properties":{"dataCollectionEndpointId":"/fixture/dce-private"}}]}\n' "$TEST_RULES"
+        else
+          printf '{"nextLink":"https://management.azure.com/fixture/dataCollectionRuleAssociations?skiptoken=page2","value":[{"name":"inherited-baseline","properties":{"dataCollectionRuleId":"%s/dcr-alz-baseline"}}]}\n' "$TEST_RULES"
+        fi ;;
+      *'dcr-alz-baseline?'*)
+        if [[ "$TEST_CASE" == denied-rule ]]; then printf 'Fixture: Forbidden\n' >&2; exit 1; fi
+        printf '%s\n' '{"properties":{"destinations":{"logAnalytics":[{"name":"shared","workspaceResourceId":"/fixture/law-alz"}],"azureMonitorMetrics":{"name":"baseline-metrics"}}}}' ;;
+      *'dcr-ep06-events?'*)
+        printf '%s\n' '{"properties":{"destinations":{"logAnalytics":[{"name":"app","workspaceResourceId":"/fixture/law-events"},{"name":"second","workspaceResourceId":"/fixture/law-events-secondary"}]}}}' ;;
+      *'$expand=instanceView'*)
+        if [[ "$TEST_CASE" == identity-* ]]; then
+          name=app-identity
+          [[ "$TEST_CASE" != identity-matches ]] || name=ID-ALZ-AMA
+          printf '{"identity":{"type":"UserAssigned","userAssignedIdentities":{"%s/%s":{}}},"properties":{"instanceView":{"statuses":[{"code":"PowerState/running"}]}}}\n' "$TEST_IDENTITIES" "$name"
+        else
+          printf '%s\n' '{"identity":{"type":"SystemAssigned"},"properties":{"instanceView":{"statuses":[{"code":"PowerState/running"}]}}}'
+        fi ;;
+      *) printf 'Unexpected Azure read: %s\n' "$*" >&2; exit 99 ;;
+    esac ;;
+  *) printf 'Unexpected Azure command: %s\n' "$*" >&2; exit 99 ;;
+esac
+'''
+
+
+class CheckVMTest(unittest.TestCase):
+    def run_checker(self, scenario='default'):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            vm_name = 'vm-ep06-win' if scenario == 'windows' else 'vm-ep06-linux'
+            vm_id = VM_ID.rsplit('/', 1)[0] + '/' + vm_name
+            stub = root / 'az'
+            stub.write_text(AZ_STUB)
+            stub.chmod(0o700)
+            log = root / 'calls'
+            result = subprocess.run(
+                ['bash', str(CHECKER), 'rg-ep06-ama-dcr', vm_name],
+                env={**os.environ, 'PATH': f'{root}{os.pathsep}{os.environ["PATH"]}',
+                     'TEST_VM_ID': vm_id, 'AZ_CALL_LOG': str(log), 'AZURE_CONFIG_DIR': directory,
+                     'TEST_CASE': scenario,
+                     'TEST_RULES': VM_ID.split('/providers/')[0] + '/providers/Microsoft.Insights/dataCollectionRules',
+                     'TEST_IDENTITIES': VM_ID.split('/providers/')[0] + '/providers/Microsoft.ManagedIdentity/userAssignedIdentities'},
+                text=True, capture_output=True, check=False, timeout=10,
+            )
+            return result, log.read_text() if log.exists() else ''
+
+    def test_pending_extension_leaves_data_health_unverified_without_guest_command(self):
+        result, calls = self.run_checker()
+        with self.subTest('no remote guest execution'):
+            self.assertNotIn('run-command', calls)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        with self.subTest('no inference of silence from Creating'):
+            self.assertIn('extension Creating', result.stdout)
+            self.assertNotIn('BREAK', result.stdout)
+            self.assertIn('Ingestion not checked', result.stdout)
+
+    def test_windows_failed_extension_is_provisioning_evidence_only(self):
+        result, calls = self.run_checker('windows')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('AzureMonitorWindowsAgent extension Failed (provisioning only', result.stdout)
+        self.assertNotIn('run-command', calls)
+        self.assertIn('Ingestion not checked', result.stdout)
+
+    def test_missing_provisioning_state_is_unknown_not_complete(self):
+        result, _ = self.run_checker('unknown-state')
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('UNKNOWN: AzureMonitorLinuxAgent extension provisioning state not returned', result.stdout)
+
+    def test_lists_associations_across_pages_with_every_destination(self):
+        result, calls = self.run_checker('multiple')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('skiptoken=page2', calls)
+        for item in ('inherited-baseline', 'workload-events', 'configuration-endpoint', '/fixture/dce-private',
+                     'dcr-alz-baseline', 'dcr-ep06-events', '"/fixture/law-alz"', '"/fixture/law-events"',
+                     '"/fixture/law-events-secondary"', 'baseline-metrics'):
+            with self.subTest(item=item):
+                self.assertIn(item, result.stdout)
+
+    def test_unreadable_rule_is_unknown_without_hiding_other_destinations(self):
+        result, _ = self.run_checker('denied-rule')
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('UNKNOWN: destinations for dcr-alz-baseline', result.stdout)
+        self.assertIn('"/fixture/law-events-secondary"', result.stdout)
+
+    def test_incomplete_association_list_is_not_reported_as_empty(self):
+        result, _ = self.run_checker('denied-page')
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('UNKNOWN: could not list all associations', result.stdout)
+        self.assertNotIn('No data collection rule or endpoint associations', result.stdout)
+
+    def test_configured_identity_mismatch_is_visible_without_claiming_guest_auth(self):
+        result, _ = self.run_checker('identity-missing')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('id-alz-ama', result.stdout)
+        self.assertIn('not assigned on the VM model', result.stdout)
+        self.assertIn('Guest sign-in not tested', result.stdout)
+
+    def test_identity_resource_id_matches_case_insensitively(self):
+        result, _ = self.run_checker('identity-matches')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('matches an identity on the VM model', result.stdout)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1,5 +1,5 @@
 metadata name = 'Episode 6: events and syslog rule'
-metadata description = 'Adds the data that the landing zone rules leave out. It uses the shared workspace and VMs that policy has already onboarded.'
+metadata description = 'Adds an unassociated Windows events and Linux syslog DCR using the existing ALZ workspace.'
 
 targetScope = 'subscription'
 
@@ -9,20 +9,10 @@ param workspaceResourceId string
 @description('Region of the workspace.')
 param location string
 
-param resourceGroupName string = 'rg-ep06-events-rule'
-
-@description('VMs that already have the Azure Monitor Agent.')
-param vmNames string[]
-
-param vmResourceGroupName string
-
-@description('Start with false: the rule exists but no VM follows it. Deploy again with true to connect the VMs.')
-param associateRule bool = false
-
 param tags object = {}
 
 resource rg 'Microsoft.Resources/resourceGroups@2025-04-01' = {
-  name: resourceGroupName
+  name: 'rg-ep06-events-rule'
   location: location
   tags: tags
 }
@@ -34,6 +24,7 @@ module rule 'br/public:avm/res/insights/data-collection-rule:0.11.0' = {
     name: 'dcr-ep06-events'
     location: location
     tags: tags
+    enableTelemetry: false
     dataCollectionRuleProperties: {
       kind: 'All'
       description: 'Windows events and Linux syslog, warning and above'
@@ -74,15 +65,6 @@ module rule 'br/public:avm/res/insights/data-collection-rule:0.11.0' = {
         }
       ]
     }
-  }
-}
-
-module links 'modules/events-association.bicep' = if (associateRule) {
-  name: 'ep06-events-association'
-  scope: resourceGroup(vmResourceGroupName)
-  params: {
-    vmNames: vmNames
-    dataCollectionRuleId: rule.outputs.resourceId
   }
 }
 

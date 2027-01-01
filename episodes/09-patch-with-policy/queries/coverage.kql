@@ -1,18 +1,17 @@
-// Run these in Azure Resource Graph Explorer. They cover Azure VMs. Remove the
-// resourceGroup line to check every VM you can see.
-
-// 1. Which VMs will be patched, and by which schedule?
-// Scheduled patching needs both: a schedule, and patch mode AutomaticByPlatform with the bypass set to true.
+// Azure Resource Graph Explorer: select only the Episode 6 workload subscription.
+// A linked schedule and the right orchestration are prerequisites, not proof of a run.
+// Keep all schedules in the join: multiple rows for a VM can reveal overlapping assignments.
 resources
 | where type =~ 'microsoft.compute/virtualmachines'
-| where resourceGroup =~ 'rg-ep09-patching'
+| where resourceGroup =~ 'rg-ep06-ama-dcr'
 | extend settings = iff(isnotnull(properties.osProfile.windowsConfiguration), properties.osProfile.windowsConfiguration.patchSettings, properties.osProfile.linuxConfiguration.patchSettings)
-| project VM = name, vmId = tolower(id), Ring = tostring(tags.PatchRing), PatchMode = tostring(settings.patchMode), Bypass = tostring(settings.automaticByPlatformSettings.bypassPlatformSafetyChecksOnUserSchedule)
+| project VM = name, VmId = tolower(id), Ring = tostring(tags.PatchRing), AssessmentMode = tostring(settings.assessmentMode), PatchMode = tostring(settings.patchMode), Bypass = tobool(settings.automaticByPlatformSettings.bypassPlatformSafetyChecksOnUserSchedule)
 | join kind=leftouter (
     maintenanceresources
     | where type =~ 'microsoft.maintenance/configurationassignments'
-    | project vmId = tolower(tostring(properties.resourceId)), Schedule = tostring(split(properties.maintenanceConfigurationId, '/')[-1])
-  ) on vmId
-| extend Result = case(isempty(Schedule), 'NOT PATCHED: no schedule', PatchMode !~ 'AutomaticByPlatform' or Bypass !~ 'true', 'NOT PATCHED: wrong patch mode', 'Scheduled')
-| project VM, Ring, Schedule, PatchMode, Result
-| order by Result asc, VM asc
+    | project VmId = tolower(tostring(properties.resourceId)), ScheduleId = tostring(properties.maintenanceConfigurationId)
+  ) on VmId
+| extend Schedule = tostring(split(ScheduleId, '/')[-1])
+| extend Coverage = case(isempty(ScheduleId), 'No direct schedule found', PatchMode !~ 'AutomaticByPlatform' or coalesce(Bypass, false) == false, 'Linked; check orchestration', 'Linked and configured')
+| project VM, Ring, AssessmentMode, Schedule, ScheduleId, PatchMode, Bypass, Coverage
+| order by VM asc, Schedule asc
