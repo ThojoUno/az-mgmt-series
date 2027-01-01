@@ -31,6 +31,9 @@ class Episode7(unittest.TestCase):
         cls.template = json.loads(subprocess.check_output([
             BICEP, 'build', '--no-restore', '--stdout', LAB / 'policy.bicep',
         ], text=True))
+        cls.access = json.loads(subprocess.check_output([
+            BICEP, 'build', '--no-restore', '--stdout', LAB / 'access.bicep',
+        ], text=True))
 
     def test_only_builtin_association_policies_target_the_existing_episode6_rule(self):
         assignments = [r for r in resources(self.template)
@@ -90,22 +93,24 @@ class Episode7(unittest.TestCase):
                 self.assertEqual(deployment['properties']['parameters']['enforcementMode'],
                                  {'value': "[parameters('enforcementMode')]"})
 
+    def test_first_preview_does_not_depend_on_new_policy_principals(self):
+        self.assertEqual({r['name'] for r in resources(self.template)}, set(POLICIES))
+
     def test_lab_does_not_ship_any_workload_or_baseline_deployments(self):
         self.assertEqual({p.name for p in LAB.rglob('*.bicep')}, {
-            'policy.bicep', 'dcr-read.bicep', 'workload-access.bicep',
+            'policy.bicep', 'access.bicep', 'dcr-read.bicep', 'workload-access.bicep',
         })
         self.assertEqual({p.name for p in LAB.rglob('*.bicepparam')}, {'policy.bicepparam'})
-        top = resources(self.template)
-        self.assertEqual({(r['type'], r['name']) for r in top}, {
+        self.assertEqual({(r['type'], r['name']) for r in resources(self.access)}, {
             ('Microsoft.Resources/deployments', name)
-            for name in {*POLICIES, 'ep07-workload-access', 'ep07-dcr-read'}
+            for name in {'ep07-workload-access', 'ep07-dcr-read'}
         })
 
     def test_grants_are_limited_to_workload_rg_and_exact_rule(self):
-        deployments = {r['name']: r for r in resources(self.template)}
+        deployments = {r['name']: r for r in resources(self.access)}
         grants = {
             'ep07-workload-access': (None, None, '749f88d5-cbae-40b8-bcfc-e573ddc772fa'),
-            'ep07-dcr-read': ("[variables('ruleResourceGroup')]", 'dcr-ep06-events',
+            'ep07-dcr-read': ('rg-ep06-events-rule', 'dcr-ep06-events',
                               'acdd72a7-3385-48ef-bd42-f606fba81ae7'),
         }
         for name, (resource_group, dcr_name, role_id) in grants.items():
@@ -136,8 +141,8 @@ class Episode7(unittest.TestCase):
                 self.assertEqual(grant['properties']['principalType'], 'ServicePrincipal')
 
     def test_role_grant_names_use_the_actual_scope_role_definition_and_principal(self):
-        top = resources(self.template)
-        templates = [self.template] + [r['properties']['template'] for r in top
+        top = resources(self.access)
+        templates = [self.access] + [r['properties']['template'] for r in top
                                        if r['type'] == 'Microsoft.Resources/deployments']
         grants = [r for t in templates for r in resources(t)
                   if r['type'] == 'Microsoft.Authorization/roleAssignments']
@@ -149,23 +154,21 @@ class Episode7(unittest.TestCase):
                 principal = grant['properties']['principalId'][1:-1]
                 self.assertEqual(grant['name'], f'[guid({scope}, {role}, {principal})]')
 
-    def test_grant_modules_take_both_runtime_policy_principal_ids_as_inputs(self):
-        deployments = {r['name']: r for r in resources(self.template)}
-        symbols = {r['name']: symbol for symbol, r in self.template['resources'].items()}
-        for name in ('ep07-workload-access', 'ep07-dcr-read'):
-            with self.subTest(deployment=name):
-                self.assertIn(name, deployments.keys())
-                deployment = deployments[name]
-                properties = deployment['properties']
-                self.assertIn('principalIds', properties['parameters'])
-                refs = properties['parameters']['principalIds']['value']
-                # ARM evaluates the symbolic deployment outputs before entering each grant module.
-                self.assertCountEqual(refs, [
-                    f"[reference('{symbols[policy]}').outputs.systemAssignedMIPrincipalId.value]"
-                    for policy in POLICIES
-                ])
-                self.assertCountEqual(deployment['dependsOn'], [symbols[policy] for policy in POLICIES])
-                grant = resources(properties['template'])[0]
+    def test_grant_preview_requires_two_concrete_principal_ids(self):
+        expected = ['windowsPrincipalId', 'linuxPrincipalId']
+        self.assertEqual(set(self.access['parameters']), set(expected))
+        for name in expected:
+            param = self.access['parameters'][name]
+            self.assertEqual(param['type'], 'string')
+            self.assertNotIn('defaultValue', param)
+        principal_list = self.access['variables']['policyPrincipalIds']
+        self.assertEqual(principal_list, [f"[parameters('{name}')]" for name in expected])
+        for deployment in resources(self.access):
+            with self.subTest(deployment=deployment['name']):
+                props = deployment['properties']
+                self.assertEqual(props['parameters']['principalIds']['value'], "[variables('policyPrincipalIds')]")
+                self.assertNotIn('dependsOn', deployment)
+                grant = resources(props['template'])[0]
                 self.assertEqual(grant['copy']['count'], "[length(parameters('principalIds'))]")
                 self.assertEqual(grant['properties']['principalId'], "[parameters('principalIds')[copyIndex()]]")
 

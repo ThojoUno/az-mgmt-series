@@ -37,16 +37,43 @@ Both definitions check `Microsoft.Compute/imageId` with an `in` comparison. Copy
 
 1. Record the current Episode 7 assignment principal IDs (and prior IDs if the policies were recreated). Confirm each legacy grant's full resource ID and ownership using the previous deployment records or its old name: `guid(workloadRgId, policyAssignmentName, 'Monitoring Contributor')` on the workload RG, and `guid(dcrId, policyAssignmentName, 'Reader')` on `dcr-ep06-events`. The assignment names are in the table above. Verify the exact scope, role, and Episode 7 principal; don't assume an unfamiliar or deleted principal belongs to the lab.
 2. In an approved maintenance window with no Episode 7 remediation running, remove only those confirmed legacy grants by their full role-assignment resource IDs. Keep the policy assignments and their identities if still present. Leave unrelated or inherited grants, all associations, and ALZ/AMBA untouched. If you can't confirm a grant's ownership or can't get approval for the brief permissions gap, stop and ask the scope owner.
-3. Preview and redeploy with `DoNotEnforce`, then verify both current principals have their intended grants at the two exact scopes before starting remediation. If an older principal was replaced, its grant does not collide with the new principal's tuple, but remove it if confirmed as obsolete Episode 7 access.
+3. Keep the policy assignments in `DoNotEnforce` and preview the separately scoped grants in Stage 2 below, then verify both current principals have their intended grants before starting remediation. If an older principal was replaced, its grant does not collide with the new principal's tuple, but remove it if confirmed as obsolete Episode 7 access.
+
+### Stage 1 — preview the policy assignments
+
+Fresh assignments don't have principal IDs yet. A combined preview fails when ARM sends null IDs to the RBAC modules, even if validation passes. Preview and approve the policies first, then preview access with their actual IDs. Don't use placeholder IDs against Azure.
 
 ```bash
-EP07_ENFORCEMENT_MODE=DoNotEnforce az deployment group what-if --name ep07-associations -g "${RG:?set the test resource group}" \
+EP07_ENFORCEMENT_MODE=DoNotEnforce az deployment group validate --name ep07-associations -g "${RG:?set the test resource group}" \
+  --parameters lab/policy.bicepparam
+EP07_ENFORCEMENT_MODE=DoNotEnforce az deployment group what-if --name ep07-associations -g "$RG" \
   --parameters lab/policy.bicepparam
 ```
 
-Validate first with the same command, replacing `what-if` with `validate`. The preview should show only the two association assignments, their identities and scoped grants (plus module deployment records). [ARM what-if may omit nested deployments with unresolved runtime values](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-what-if#short-circuiting). If it identifies **only** `ep07-workload-access` and/or `ep07-dcr-read` as unresolved because the policy principals aren't known yet, review [the workload grants](lab/modules/workload-access.bicep) and [the DCR grants](lab/modules/dcr-read.bicep) and get explicit approval for those exact grants at those two scopes. Stop if the preview can't identify what was skipped or shows an unrelated change.
+Expect only the two association assignments with system-assigned identities; their IDs won't appear until creation. Stop on unrelated changes or an inconclusive preview. After approval for **this stage only**, rerun the what-if command with `create`, still in `DoNotEnforce`. Do not start remediation; policy evaluation doesn't grant access or create links by itself at this setting.
 
-If approved, run `create` in place of `what-if`, still with `DoNotEnforce`. Verify both identities' grants before remediation. `DoNotEnforce` means policy evaluates without automatically attaching a rule on create/update; it still allows explicit remediation. Don't use an initiative, add an agent, or grant more roles to work around a failed deployment.
+### Stage 2 — preview the two identities' scoped grants
+
+Only after Stage 1 has been approved and applied, confirm the same tenant/subscription and scope. In **Policy → Assignments**, confirm the two assignments are at `$RG`, still in `DoNotEnforce`, and target `dcr-ep06-events`. Get the two actual principal IDs from those exact resource-group assignments, not from an identity already on a VM. Run this block in one go; it stops the preview if either ID is missing, invalid, or duplicated.
+
+```bash
+(
+  set -euo pipefail
+  WIN_PRINCIPAL=$(az policy assignment show --name ep07-windows-events --resource-group "${RG:?set the test resource group}" --query identity.principalId -o tsv)
+  LINUX_PRINCIPAL=$(az policy assignment show --name ep07-linux-syslog --resource-group "$RG" --query identity.principalId -o tsv)
+  guid_pattern='^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'
+  if [[ ! "$WIN_PRINCIPAL" =~ $guid_pattern || ! "$LINUX_PRINCIPAL" =~ $guid_pattern || "$WIN_PRINCIPAL" == "$LINUX_PRINCIPAL" ]]; then
+    printf '%s\n' 'Stop: expected two distinct system-assigned policy principal IDs.' >&2
+    exit 1
+  fi
+  az deployment group validate --name ep07-access -g "$RG" --template-file lab/access.bicep \
+    --parameters windowsPrincipalId="$WIN_PRINCIPAL" linuxPrincipalId="$LINUX_PRINCIPAL"
+  az deployment group what-if --name ep07-access -g "$RG" --template-file lab/access.bicep \
+    --parameters windowsPrincipalId="$WIN_PRINCIPAL" linuxPrincipalId="$LINUX_PRINCIPAL"
+)
+```
+
+Expect only **Monitoring Contributor** at the workload RG and **Reader** on the exact DCR for each principal (four grants on a clean run). Stop if anything is unresolved or outside those scopes. Once separately approved, rerun the *whole block* with `create` in place of `what-if` so the IDs are verified again. Verify both grants for both principals before starting remediation. Don't install an agent, change inherited policies, or broaden access to get a failed lab working.
 
 ## 3. Remediate the existing Windows VM
 
@@ -54,7 +81,7 @@ If approved, run `create` in place of `what-if`, still with `DoNotEnforce`. Veri
 2. In **Policy > Remediation**, select **Create remediation task** and choose `ep07-windows-events` at the workload RG. Confirm the Windows VM is the intended target and start the task. Don't run tasks against the inherited initiative or the already-compliant Linux VM.
 3. Inspect the task's deployments as well as its status. If it fails, check the deployment error, assignment principal, grant scope and propagation. If the narrow grants aren't sufficient, stop and have the platform owner review the missing action/scope; do not add subscription-wide access. Verify in the DCR's **Resources** list or rerun the Resource Graph query. Expect exactly one link to this DCR on each VM, with Linux's manual link unchanged.
 
-**New versus existing:** when a `DeployIfNotExists` assignment is in `Default` mode, it can deploy the association after an eligible VM is created or updated in **this RG**; a compliance scan alone doesn't fix an existing VM. Here, leave `DoNotEnforce` and use the one remediation task so the before/after doesn't depend on timing or another VM. If your lab owner explicitly wants to try automatic onboarding, preview and redeploy only these assignments with `EP07_ENFORCEMENT_MODE=Default` on both commands, after the grants are present. Verify in-scope create/update behavior in the test RG and restore `DoNotEnforce` before the troubleshooting demo. Episode 12 covers new workload onboarding end to end; this group-scoped policy does not follow a VM into a different RG.
+**New versus existing:** when a `DeployIfNotExists` assignment is in `Default` mode, it can deploy the association after an eligible VM is created or updated in **this RG**; a compliance scan alone doesn't fix an existing VM. Here, leave `DoNotEnforce` and use the one remediation task so the before/after doesn't depend on timing or another VM. If your lab owner explicitly wants to try automatic onboarding, preview and redeploy only Stage 1 with `EP07_ENFORCEMENT_MODE=Default`, after the Stage 2 grants are present. Verify in-scope create/update behavior in the test RG and restore `DoNotEnforce` before the troubleshooting demo. Episode 12 covers new workload onboarding end to end; this group-scoped policy does not follow a VM into a different RG.
 
 ## 4. Prove fresh data in the shared workspace
 

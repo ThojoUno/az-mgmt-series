@@ -61,23 +61,5 @@ module linux 'br/public:avm/res/authorization/policy-assignment/rg-scope:0.1.0' 
   }
 }
 
-var policyPrincipalIds = [windows.outputs.systemAssignedMIPrincipalId!, linux.outputs.systemAssignedMIPrincipalId!]
-
-// These principals deploy DCR associations, not AMA or an identity on the VM.
-// A nested deployment receives the policy outputs before computing the grant names.
-module workloadAccess 'modules/workload-access.bicep' = {
-  name: 'ep07-workload-access'
-  params: {
-    principalIds: policyPrincipalIds
-  }
-}
-
-module ruleAccess 'modules/dcr-read.bicep' = {
-  name: 'ep07-dcr-read'
-  scope: resourceGroup(ruleResourceGroup)
-  params: {
-    principalIds: policyPrincipalIds
-  }
-}
-
+// Stage 2 is access.bicep. Preview it with the principal IDs from the existing assignments.
 output ruleId string = rule.id
