@@ -7,20 +7,29 @@ import tempfile
 import unittest
 
 
-CHECKER = Path(__file__).resolve().parents[1] / 'lab' / 'check-vm.sh'
-VM_ID = ('/subscriptions/00000000-0000-0000-0000-000000000001'
-         '/resourceGroups/rg-ep06-ama-dcr/providers/Microsoft.Compute/virtualMachines/vm-ep06-linux')
-IDENTITIES = VM_ID.split('/providers/')[0] + '/providers/Microsoft.ManagedIdentity/userAssignedIdentities'
-AMA_ID = f'{IDENTITIES}/id-alz-ama'
-APP_ID = f'{IDENTITIES}/app-identity'
+EPISODE = Path(__file__).resolve().parents[1]
+FIXTURE_RG = 'rg-fixture-workload'
+FIXTURE_WIN = 'fixture-windows-02'
+FIXTURE_LINUX = 'fixture-linux-03'
+FIXTURE_SCOPE = f'/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/{FIXTURE_RG}'
+FIXTURE_VMS = f'{FIXTURE_SCOPE}/providers/Microsoft.Compute/virtualMachines'
+IDENTITIES = FIXTURE_SCOPE + '/providers/Microsoft.ManagedIdentity/userAssignedIdentities'
+AMA_ID = f'{IDENTITIES}/id-fixture-ama'
+APP_ID = f'{IDENTITIES}/id-fixture-app'
 CLIENT_ID = 'aabbccdd-0000-0000-0000-000000000001'
 PRINCIPAL_ID = 'eeffabcd-0000-0000-0000-000000000002'
 
 # Only VM lookup and ARM GETs on the fixture routes are allowed.
 AZ_STUB = r'''#!/usr/bin/env bash
 printf '%s\n' "$*" >> "$AZ_CALL_LOG"
+if [[ "${AZURE_CONFIG_DIR:-}" != "$TEST_CONFIG_DIR" ]]; then
+  printf 'Unexpected CLI profile\n' >&2; exit 99
+fi
 case "$*" in
-  'vm show '*) printf '%s\n' "$TEST_VM_ID" ;;
+  "vm show --resource-group $TEST_RG --name $TEST_WIN_VM --query id --output tsv")
+    printf '%s/%s\n' "$TEST_VM_SCOPE" "$TEST_WIN_VM" ;;
+  "vm show --resource-group $TEST_RG --name $TEST_LINUX_VM --query id --output tsv")
+    printf '%s/%s\n' "$TEST_VM_SCOPE" "$TEST_LINUX_VM" ;;
   'rest --method get '*)
     case "$*" in
       *'/extensions?'*)
@@ -38,14 +47,14 @@ case "$*" in
           printf '%s\n' '{"value":[]}'
         elif [[ "$*" == *skiptoken* ]]; then
           if [[ "$TEST_CASE" == denied-page ]]; then printf 'Fixture: Forbidden\n' >&2; exit 1; fi
-          printf '{"value":[{"name":"workload-events","properties":{"dataCollectionRuleId":"%s/dcr-ep06-events"}},{"name":"configuration-endpoint","properties":{"dataCollectionEndpointId":"/fixture/dce-private"}}]}\n' "$TEST_RULES"
+          printf '{"value":[{"name":"workload-events","properties":{"dataCollectionRuleId":"%s/dcr-fixture-events"}},{"name":"configuration-endpoint","properties":{"dataCollectionEndpointId":"/fixture/dce-private"}}]}\n' "$TEST_RULES"
         else
-          printf '{"nextLink":"https://management.azure.com/fixture/dataCollectionRuleAssociations?skiptoken=page2","value":[{"name":"inherited-baseline","properties":{"dataCollectionRuleId":"%s/dcr-alz-baseline"}}]}\n' "$TEST_RULES"
+          printf '{"nextLink":"https://management.azure.com/fixture/dataCollectionRuleAssociations?skiptoken=page2","value":[{"name":"inherited-baseline","properties":{"dataCollectionRuleId":"%s/dcr-fixture-baseline"}}]}\n' "$TEST_RULES"
         fi ;;
-      *'dcr-alz-baseline?'*)
+      *'dcr-fixture-baseline?'*)
         if [[ "$TEST_CASE" == denied-rule ]]; then printf 'Fixture: Forbidden\n' >&2; exit 1; fi
         printf '%s\n' '{"properties":{"destinations":{"logAnalytics":[{"name":"shared","workspaceResourceId":"/fixture/law-alz"}],"azureMonitorMetrics":{"name":"baseline-metrics"}}}}' ;;
-      *'dcr-ep06-events?'*)
+      *'dcr-fixture-events?'*)
         printf '%s\n' '{"properties":{"destinations":{"logAnalytics":[{"name":"app","workspaceResourceId":"/fixture/law-events"},{"name":"second","workspaceResourceId":"/fixture/law-events-secondary"}]}}}' ;;
       *'$expand=instanceView'*) printf '%s\n' "$TEST_VM_MODEL" ;;
       *) printf 'Unexpected Azure read: %s\n' "$*" >&2; exit 99 ;;
@@ -56,7 +65,7 @@ esac
 
 
 class CheckVMTest(unittest.TestCase):
-    def run_checker(self, scenario='default', *, selector=None, identity=None):
+    def run_checker(self, scenario='default', *, selector=None, identity=None, guide_block=None):
         extension = ''
         if selector is not None:
             name, value = selector
@@ -72,22 +81,43 @@ class CheckVMTest(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            vm_name = 'vm-ep06-win' if scenario == 'windows' else 'vm-ep06-linux'
-            vm_id = VM_ID.rsplit('/', 1)[0] + '/' + vm_name
+            vm_name = FIXTURE_WIN if scenario == 'windows' else FIXTURE_LINUX
+            config_dir = root / 'fixture profile'
+            config_dir.mkdir()
             stub = root / 'az'
             stub.write_text(AZ_STUB)
             stub.chmod(0o700)
             log = root / 'calls'
+            command = (['bash', '-c', guide_block] if guide_block is not None else
+                       ['bash', 'lab/check-vm.sh', FIXTURE_RG, vm_name])
             result = subprocess.run(
-                ['bash', str(CHECKER), 'rg-ep06-ama-dcr', vm_name],
+                command, cwd=EPISODE,
                 env={**os.environ, 'PATH': f'{root}{os.pathsep}{os.environ["PATH"]}',
-                     'TEST_VM_ID': vm_id, 'AZ_CALL_LOG': str(log), 'AZURE_CONFIG_DIR': directory,
-                     'TEST_CASE': scenario,
-                     'TEST_RULES': VM_ID.split('/providers/')[0] + '/providers/Microsoft.Insights/dataCollectionRules',
+                     'AZ_CALL_LOG': str(log), 'AZURE_CONFIG_DIR': str(config_dir),
+                     'RG': FIXTURE_RG, 'WIN_VM': FIXTURE_WIN, 'LINUX_VM': FIXTURE_LINUX,
+                     'TEST_CONFIG_DIR': str(config_dir), 'TEST_CASE': scenario,
+                     'TEST_RG': FIXTURE_RG, 'TEST_WIN_VM': FIXTURE_WIN, 'TEST_LINUX_VM': FIXTURE_LINUX,
+                     'TEST_VM_SCOPE': FIXTURE_VMS,
+                     'TEST_RULES': FIXTURE_SCOPE + '/providers/Microsoft.Insights/dataCollectionRules',
                      'TEST_AMA_EXTENSION': extension, 'TEST_VM_MODEL': json.dumps(vm_model)},
                 text=True, capture_output=True, check=False, timeout=10,
             )
             return result, log.read_text() if log.exists() else ''
+
+    def test_guide_checker_commands_use_the_selected_group_and_pair(self):
+        guide = (EPISODE / 'README.md').read_text()
+        section = guide.split('## Collect control-plane evidence', 1)[1]
+        block = section.split('```bash\n', 1)[1].split('\n```', 1)[0]
+        result, calls = self.run_checker(guide_block=block)
+        lookups = [call for call in calls.splitlines() if call.startswith('vm show ')]
+        self.assertEqual(lookups, [
+            f'vm show --resource-group {FIXTURE_RG} --name {vm} --query id --output tsv'
+            for vm in (FIXTURE_WIN, FIXTURE_LINUX)
+        ])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, '')
+        for vm in (FIXTURE_WIN, FIXTURE_LINUX):
+            self.assertIn(f'{FIXTURE_VMS}/{vm}', result.stdout)
 
     def test_pending_extension_leaves_data_health_unverified_without_guest_command(self):
         result, calls = self.run_checker()
@@ -116,7 +146,7 @@ class CheckVMTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('skiptoken=page2', calls)
         for item in ('inherited-baseline', 'workload-events', 'configuration-endpoint', '/fixture/dce-private',
-                     'dcr-alz-baseline', 'dcr-ep06-events', '"/fixture/law-alz"', '"/fixture/law-events"',
+                     'dcr-fixture-baseline', 'dcr-fixture-events', '"/fixture/law-alz"', '"/fixture/law-events"',
                      '"/fixture/law-events-secondary"', 'baseline-metrics'):
             with self.subTest(item=item):
                 self.assertIn(item, result.stdout)
@@ -124,7 +154,7 @@ class CheckVMTest(unittest.TestCase):
     def test_unreadable_rule_is_unknown_without_hiding_other_destinations(self):
         result, _ = self.run_checker('denied-rule')
         self.assertEqual(result.returncode, 1)
-        self.assertIn('UNKNOWN: destinations for dcr-alz-baseline', result.stdout)
+        self.assertIn('UNKNOWN: destinations for dcr-fixture-baseline', result.stdout)
         self.assertIn('"/fixture/law-events-secondary"', result.stdout)
 
     def test_incomplete_association_list_is_not_reported_as_empty(self):
@@ -138,7 +168,7 @@ class CheckVMTest(unittest.TestCase):
             'type': 'UserAssigned', 'userAssignedIdentities': {APP_ID: {}},
         })
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('id-alz-ama', result.stdout)
+        self.assertIn('id-fixture-ama', result.stdout)
         self.assertIn('not assigned on the VM model', result.stdout)
         self.assertIn('Guest sign-in not tested', result.stdout)
 

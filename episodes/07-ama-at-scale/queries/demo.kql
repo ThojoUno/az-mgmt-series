@@ -1,11 +1,11 @@
 // Existing ALZ shared workspace > Logs. Select and run each query separately.
-// Replace the marker in each query with the RUN_TAG printed after remediation.
+// Replace each VM resource ID placeholder and the RUN_TAG printed after remediation.
 
 // 1. A fresh Windows Application error arrived from the remediated VM.
 let runTag = 'REPLACE_WITH_RUN_TAG';
 Event
 | where TimeGenerated > ago(1h)
-| where _ResourceId endswith '/resourceGroups/rg-ep06-ama-dcr/providers/Microsoft.Compute/virtualMachines/vm-ep06-win'
+| where _ResourceId =~ 'REPLACE_WITH_WINDOWS_VM_RESOURCE_ID'
 | where EventLog =~ 'Application' and Source =~ 'EP07' and EventID == 100
 | where RenderedDescription contains_cs runTag or ParameterXml contains_cs runTag
 | project TimeGenerated, Computer, EventLog, EventID, RenderedDescription, ParameterXml
@@ -14,6 +14,6 @@ Event
 let runTag = 'REPLACE_WITH_RUN_TAG';
 Syslog
 | where TimeGenerated > ago(1h)
-| where _ResourceId endswith '/resourceGroups/rg-ep06-ama-dcr/providers/Microsoft.Compute/virtualMachines/vm-ep06-linux'
+| where _ResourceId =~ 'REPLACE_WITH_LINUX_VM_RESOURCE_ID'
 | where SyslogMessage contains_cs runTag
 | project TimeGenerated, Computer, Facility, SeverityLevel, SyslogMessage

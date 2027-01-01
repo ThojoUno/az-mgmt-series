@@ -2,19 +2,19 @@
 
 **Length:** about 8 minutes
 **Promise:** add a workload data collection rule to existing VMs with policy, without repeating the landing zone's monitoring setup.
-**Status:** draft, checked offline. Show the actual outputs and timings after a test-tenant run, not expected results as evidence. Use the [lab guide](README.md) and [platform handoff](../../docs/platform-handoff.md).
+**Status:** fresh heartbeats and the before-state were captured on the existing test VMs. Policy deployment, remediation and the after-state still need a test-tenant run. Show the actual outputs and timings, not expected results as evidence. Use the [lab guide](README.md) and [platform handoff](../../docs/platform-handoff.md).
 
 ## 0:00 Both VMs have an agent. One is missing a rule.
 
-> **Screen:** two fresh baseline heartbeats, then `dcr-ep06-events` > Resources. Expected: Linux listed; Windows absent.
+> **Screen:** show the [fresh heartbeat query](queries/heartbeat.kql), then `dcr-ep06-events` > Resources. Use the captured contrast: Linux linked; Windows absent. Mask resource and subscription IDs.
 
-Both VMs already report to the landing zone workspace. But the rule we made for Windows events and syslog is only linked to the Linux VM. Windows is healthy and still won't send those events. That's the one gap we're fixing.
+Both VMs already report to the landing zone workspace. But the rule we made for Windows events and syslog is only linked to the Linux VM. Windows has a fresh heartbeat but isn't linked to this event rule. A heartbeat doesn’t prove the event you need is being collected. That's the gap we're checking.
 
 ## 0:50 Use what the landing zone already deployed
 
-> **Screen:** the [association coverage diagram](media/01-association-coverage.png), then inherited `Deploy-VM-Monitoring` and the two VMs in `rg-ep06-ama-dcr`.
+> **Screen:** the [association coverage diagram](media/01-association-coverage.png), then inherited `Deploy-VM-Monitoring` and the two existing test VMs in the workload resource group from the private handoff.
 
-Episode 4 deployed the platform and Episode 5 showed which policies our subscription inherits. `Deploy-VM-Monitoring` gave these machines their agent, identity and baseline links. We're not assigning it again. These are the same `vm-ep06-linux` and `vm-ep06-win` from last time.
+Episode 4 deployed the platform and Episode 5 showed which policies our subscription inherits. `Deploy-VM-Monitoring` gave these machines their agent, identity and baseline links. We're not assigning it again. We’re using the two test VMs we already have. No replacements, and no change to their inherited baseline.
 
 We can link one VM by hand. At scale, this policy checks for the association to **this exact existing rule**. An association to a different rule doesn't satisfy that policy, but it may already collect the same events. Check sources, filters and destinations across the scope first. Don't remediate a machine just because policy says it lacks this exact link.
 
@@ -34,7 +34,7 @@ One built-in is for Windows, one is for Linux. Both point to `dcr-ep06-events` i
 
 ## 4:30 Bring the existing Windows VM into scope
 
-> **Screen:** Policy > Compliance. Expected: `vm-ep06-linux` already compliant; `vm-ep06-win` noncompliant. Compare the [coverage query](queries/coverage.kql) before and after.
+> **Screen:** Policy > Compliance. Expected: the existing Linux VM is compliant with the Linux assignment; the existing Windows VM is noncompliant with the Windows assignment. Compare the [coverage query](queries/coverage.kql) before and after.
 
 The Linux link I made by hand already satisfies the policy. Policy checks the destination rule ID, not who linked it. Windows doesn't have that link. A scan shows that; a scan doesn't fix it.
 

@@ -22,12 +22,40 @@ Use one **dedicated test** landing zone and keep a private copy of the table bel
 | Logging resource group, workspace resource ID and region | Ep4 deployed outputs—not a guessed name or subscription | 6–8, 10–11 |
 | Agent user-assigned identity resource ID; baseline DCR IDs and purposes | Ep4 deployed outputs/configuration | 5–8, 10 |
 | Effective `Deploy-VM-Monitoring` and `Enable-AUM-CheckUpdates` assignment IDs, scopes and effect | Ep5 actual inherited assignments; configuration varies | 6–9, 12 |
-| A named disposable workload resource group, Windows and Linux VM IDs and one fresh baseline heartbeat per VM | Ep6 uses `rg-ep06-ama-dcr`, `vm-ep06-win` and `vm-ep06-linux` as examples | 7–12 |
+| Workload resource group, approved Windows and Linux VM names and resource IDs, and one fresh baseline heartbeat per VM | [Select the existing workload](#select-the-existing-workload) in Ep6 | 6–12 |
 | Episode 6 events/syslog DCR resource ID, workspace destination and expected streams | Ep6, then association/compliance evidence from Ep7 | 7–8, 12 |
 | Effective patch tags, schedule IDs, assignment IDs and opt-in scope | Ep9; note separately who owns assessment and installation | 9, 12, 22 |
 | AMBA release, initiative/assignment IDs and scopes, rule IDs, receiver/routing, overlap decisions | Ep10/11 | 0, 11–13 |
 
 Record dated evidence per step: a passed pipeline is not proof of effective policy; an agent extension or association isn't proof of fresh telemetry; a schedule assignment isn't proof of installation; a fired alert isn't proof of delivery.
+
+## Select the existing workload
+
+For Episodes 6–9, use the same two approved, disposable VMs in **one** test workload resource group. Do not create replacement VMs to match example names. In Bash, set the inputs once per shell session or source a settings file from your git-ignored `private/` directory that exports `AZURE_CONFIG_DIR` and sets `RG`, `WIN_VM`, and `LINUX_VM`. Then perform the account and VM checks below even if you used a settings file. Never use the default CLI profile by accident.
+
+```bash
+export AZURE_CONFIG_DIR='<absolute path to the test Azure CLI profile>'
+RG='<existing test VM resource group>'
+WIN_VM='<existing Windows test VM name>'
+LINUX_VM='<existing Linux test VM name>'
+```
+
+```bash
+az account show --query '{subscription:name,state:state, subscriptionId:id,tenantId:tenantId}' -o table
+```
+
+Stop unless the tenant and subscription match your private handoff and the subscription is enabled. Keep the real IDs out of recordings and commits. After confirming the account, look up the actual VM IDs:
+
+```bash
+WIN_ID=$(az vm show -g "${RG:?set the test workload resource group}" -n "${WIN_VM:?set the Windows test VM}" --query id -o tsv)
+LINUX_ID=$(az vm show -g "${RG:?set the test workload resource group}" -n "${LINUX_VM:?set the Linux test VM}" --query id -o tsv)
+printf 'Windows VM resource ID: %s\nLinux VM resource ID: %s\n' "${WIN_ID:?Windows test VM not found}" "${LINUX_ID:?Linux test VM not found}"
+az vm list -g "$RG" --query '[].{VM:name,OS:storageProfile.osDisk.osType}' -o table
+```
+
+Confirm that both IDs belong to the approved subscription and that the names match the Windows and Linux OS types in the table. Stop if either lookup fails or if they resolve to the same VM. When assigning policy in Episodes 7 and 9, proceed only in a workload group containing exactly the two approved lab VMs. Selecting two IDs in a *query* does not limit a resource-group-wide *assignment*.
+
+Save `RG`, `WIN_VM`, `LINUX_VM`, and the printed `WIN_ID` / `LINUX_ID` in your private handoff. Use the full IDs for `REPLACE_WITH_WINDOWS_VM_RESOURCE_ID` and `REPLACE_WITH_LINUX_VM_RESOURCE_ID` in local query copies. Copy the Episode 6 DCR ID from its **Overview** or **Properties** in Azure for queries that ask for it. If Episode 6's optional VM template is needed because no approved workload exists, set `RG`, `WIN_VM`, and `LINUX_VM` to its documented names after the approved deployment and carry them forward unchanged. Use the dedicated test CLI profile either way. Run each episode's commands from that episode's directory in the same Bash session, or reload and verify the handoff at the start of a new session.
 
 ## Continue or retire the workload
 

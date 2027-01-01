@@ -38,7 +38,7 @@ CHAPTERS
 TRY THE LAB
 Bicep code, lab guide and queries:
 https://github.com/ThojoUno/az-mgmt-series/tree/HEAD/episodes/06-ama-dcr
-Use the existing test landing zone from Episodes 4 and 5. The retained workload may incur compute, network, disk and ingestion charges. Keep the lab VMs and rule for Episodes 7–12; see the platform handoff for retention and cleanup.
+Use the existing test landing zone from Episodes 4 and 5 and reuse your approved Windows and Linux test VMs. The retained workload may incur compute, network, disk and ingestion charges. Keep the selected VMs and rule for Episodes 7–12; see the platform handoff for retention and cleanup.
 
 MICROSOFT DOCS
 Data collection rules: https://learn.microsoft.com/azure/azure-monitor/data-collection/data-collection-rule-overview

@@ -1,9 +1,9 @@
 // Azure Resource Graph Explorer. Select only the workload test subscription.
-// Replace REPLACE_WITH_EP06_DCR_RESOURCE_ID with the exact ID from the original rule.
+// Replace the DCR and both VM resource ID placeholders from the private handoff.
 // Expected before remediation: Linux = 1 (manual), Windows = 0. After: both = 1.
 Resources
 | where type =~ 'microsoft.compute/virtualmachines'
-| where resourceGroup =~ 'rg-ep06-ama-dcr' and name in~ ('vm-ep06-win', 'vm-ep06-linux')
+| where id in~ ('REPLACE_WITH_WINDOWS_VM_RESOURCE_ID', 'REPLACE_WITH_LINUX_VM_RESOURCE_ID')
 | project VM = name, VmId = tolower(id)
 | join kind=leftouter (
     InsightsResources
