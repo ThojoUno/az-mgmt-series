@@ -18,7 +18,7 @@ My schedule would have run six days **before** the updates came out. It was a bu
 
 > **Screen:** [diagram](media/02-three-parts.png), then Policy > Assignments. Highlight the inherited `Enable-AUM-CheckUpdates` assignment. Open the latest assessment for the two Episode 6 VMs.
 
-We already have Windows and Linux VMs from Episode 6. Episodes 4 and 5 left us with an inherited assessment assignment. It turns on the check for missing updates once every 24 hours; it doesn't install them.[2][16]
+We already have Windows and Linux VMs from Episode 6. Episodes 4 and 5 left us with an inherited assessment assignment. It turns on the check for missing updates once every 24 hours; it doesn't install them.[2][16] Check the result as well as the time: a recent failed assessment isn't proof that scanning works.
 
 The next bit is ours: a maintenance configuration says **when** to install and **what** it can install. A ring policy says **which** machines get that schedule.[1] Update Manager doesn't use the monitoring agent or the workspace we set up earlier.[9]
 

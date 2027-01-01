@@ -51,6 +51,10 @@ class SeriesContinuity(unittest.TestCase):
                 with self.subTest(file=path.relative_to(ROOT), link=target):
                     self.assertTrue((path.parent / target).exists(), f'Missing link: {target}')
 
+    def test_assessment_inventory_keeps_result_status_visible(self):
+        query = (episode(9) / 'queries/assessment.kql').read_text()
+        self.assertRegex(query, r'\|\s*project\b[^|]*\bStatus\s*=\s*tostring\(properties\.status\)')
+
     def test_estate_report_does_not_assign_a_second_assessment_policy(self):
         text = (episode(22) / 'lab/main.bicep').read_text()
         self.assertNotIn('estate-periodic-check', text)

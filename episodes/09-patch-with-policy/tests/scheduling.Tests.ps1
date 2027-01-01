@@ -1,6 +1,7 @@
 BeforeAll {
     $lab = Join-Path $PSScriptRoot '../lab'
-    $bicep = Join-Path $HOME '.azure/bin/bicep'
+    $bicep = (Get-Command bicep -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+    if (-not $bicep) { $bicep = Join-Path $HOME '.azure/bin/bicep' }
     $templateText = & $bicep build --no-restore "$lab/main.bicep" --stdout | Out-String
     if ($LASTEXITCODE -ne 0) { throw 'Episode 9 main.bicep does not compile' }
     $template = $templateText | ConvertFrom-Json -AsHashtable

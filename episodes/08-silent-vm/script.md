@@ -32,7 +32,7 @@ The other direction is a trap, too. In an earlier series run, the workspace had 
 
 If the heartbeat is missing and I have approved access, I check the AMA service on Linux or the agent process on Windows. The checker doesn't log in to either VM.[1][2]
 
-**Two: can it sign in?** If the AMA extension names a user-assigned identity, compare it against the list on the VM.[3]
+**Two: can it sign in?** If the AMA extension names a user-assigned identity by resource ID, client ID or object ID, the checker compares that ID with the corresponding field on the VM model.[3] If the model doesn't give us enough information to compare, that's unknown, not a mismatch.
 
 > **Screen:** **Illustration:** agent names identity A; VM lists app identity B. Keep it separate from actual checker output.
 
@@ -101,7 +101,7 @@ Microsoft Learn checked December 31, 2026. The prior `Creating` observation is r
 
 [1] https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-troubleshoot-windows-vm
 [2] https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-troubleshoot-linux-vm
-[3] https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-manage
+[3] https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-requirements
 [4] https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-rule-overview
 [5] https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-network-configuration
 [6] https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-ingestion-time

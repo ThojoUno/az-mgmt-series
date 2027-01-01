@@ -4,6 +4,12 @@ metadata description = 'Assigns only the two built-in association policies to th
 @allowed(['Default', 'DoNotEnforce'])
 param enforcementMode string = 'DoNotEnforce'
 
+@description('Approved AMA-supported Windows image resource IDs matching the VM imageReference.id.')
+param listOfWindowsImageIdToInclude string[] = []
+
+@description('Approved AMA-supported Linux image resource IDs matching the VM imageReference.id.')
+param listOfLinuxImageIdToInclude string[] = []
+
 var ruleResourceGroup = 'rg-ep06-events-rule'
 var vmOnly = [
   {
@@ -25,6 +31,8 @@ module windows 'br/public:avm/res/authorization/policy-assignment/rg-scope:0.1.0
     policyDefinitionId: '/providers/Microsoft.Authorization/policyDefinitions/eab1f514-22e3-42e3-9a1f-e1dc9199355c'
     parameters: {
       dcrResourceId: { value: rule.id }
+      scopeToSupportedImages: { value: true }
+      listOfWindowsImageIdToInclude: { value: listOfWindowsImageIdToInclude }
     }
     managedIdentities: { systemAssigned: true }
     resourceSelectors: vmOnly
@@ -42,6 +50,8 @@ module linux 'br/public:avm/res/authorization/policy-assignment/rg-scope:0.1.0' 
     policyDefinitionId: '/providers/Microsoft.Authorization/policyDefinitions/2ea82cdd-f2e8-4500-af75-67a2e084ca74'
     parameters: {
       dcrResourceId: { value: rule.id }
+      scopeToSupportedImages: { value: true }
+      listOfLinuxImageIdToInclude: { value: listOfLinuxImageIdToInclude }
     }
     managedIdentities: { systemAssigned: true }
     resourceSelectors: vmOnly
@@ -51,27 +61,22 @@ module linux 'br/public:avm/res/authorization/policy-assignment/rg-scope:0.1.0' 
   }
 }
 
-var principals = [windows.outputs.?systemAssignedMIPrincipalId, linux.outputs.?systemAssignedMIPrincipalId]
+var policyPrincipalIds = [windows.outputs.systemAssignedMIPrincipalId!, linux.outputs.systemAssignedMIPrincipalId!]
 
 // These principals deploy DCR associations, not AMA or an identity on the VM.
-resource monitoringAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for (policyName, i) in [
-  'ep07-windows-events'
-  'ep07-linux-syslog'
-]: {
-  name: guid(resourceGroup().id, policyName, 'Monitoring Contributor')
-  properties: {
-    principalId: principals[i]!
-    principalType: 'ServicePrincipal'
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '749f88d5-cbae-40b8-bcfc-e573ddc772fa')
+// A nested deployment receives the policy outputs before computing the grant names.
+module workloadAccess 'modules/workload-access.bicep' = {
+  name: 'ep07-workload-access'
+  params: {
+    principalIds: policyPrincipalIds
   }
-}]
+}
 
 module ruleAccess 'modules/dcr-read.bicep' = {
   name: 'ep07-dcr-read'
   scope: resourceGroup(ruleResourceGroup)
   params: {
-    windowsPrincipalId: windows.outputs.systemAssignedMIPrincipalId!
-    linuxPrincipalId: linux.outputs.systemAssignedMIPrincipalId!
+    principalIds: policyPrincipalIds
   }
 }
 

@@ -1,12 +1,13 @@
 """Offline contract for the Episode 6 DCR and its deliberate association demo."""
 import json
 import re
+import shutil
 import subprocess
 import unittest
 from pathlib import Path
 
 LAB = Path(__file__).resolve().parent
-BICEP = Path.home() / '.azure/bin/bicep'
+BICEP = shutil.which('bicep') or Path.home() / '.azure/bin/bicep'
 
 
 def deployed_types(template):

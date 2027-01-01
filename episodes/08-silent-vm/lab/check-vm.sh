@@ -45,7 +45,7 @@ if vm=$(arm "$vm_id?api-version=$compute_api&\$expand=instanceView") && jq -e '.
   else
     unknown Agent 'VM power not returned in Azure instance view.'
   fi
-  report Identity "VM identity type: $(jq -r '.identity.type // "None reported"' <<<"$vm"). Guest sign-in not tested."
+  report Identity "VM identity type: $(jq -r '(.identity | objects | .type | strings) // "None reported"' <<<"$vm"). Guest sign-in not tested."
 else
   unknown VM 'could not read VM model and instance view; power and identity are unknown.'
 fi
@@ -67,24 +67,33 @@ if extensions=$(arm_list "$vm_id/extensions?api-version=$compute_api"); then
       if [[ "$auth" == null ]]; then
         report Identity 'No explicit managed-identity selector in the AMA extension settings.'
       else
-        selector=$(jq -r '."identifier-name" // empty' <<<"$auth")
-        id=$(jq -r '."identifier-value" // empty' <<<"$auth")
-        if [[ "$selector" != mi_res_id || -z "$id" || "$vm_model_read" != 1 ]]; then
+        selector=$(jq -r 'objects | ."identifier-name" | strings' <<<"$auth")
+        id=$(jq -r 'objects | ."identifier-value" | strings' <<<"$auth")
+        case "$selector" in
+          mi_res_id) id_field=key ;;
+          client_id) id_field=clientId ;;
+          object_id) id_field=principalId ;;
+          *) id_field='' ;;
+        esac
+        if [[ -z "$id_field" || -z "$id" || "$vm_model_read" != 1 ]]; then
           unknown Identity 'could not compare the AMA identity selector to the VM model.'
-        elif ! matches=$(jq -r --arg id "$id" '
-          .identity as $identity
+        elif ! matches=$(jq -r --arg id "$id" --arg field "$id_field" '
+          ((.identity | objects) // {}) as $identity
           | $identity.userAssignedIdentities as $assigned
           | if ($assigned | type) == "object" then
-              any($assigned | keys[]; ascii_downcase == ($id | ascii_downcase))
-            elif ($identity.type // "" | contains("UserAssigned")) then
-              "unknown"
-            else false end' <<<"$vm"); then
+              ($assigned | if $field == "key" then keys else [.[] | .[$field]? // null] end) as $ids
+              # A match is conclusive even when another entry lacks its ID.
+              | if any($ids[] | strings; ascii_downcase == ($id | ascii_downcase)) then true
+                elif any($ids[]; type != "string" or . == "") then "unknown"
+                else false end
+            elif $assigned == null and ($identity.type == "None" or $identity.type == "SystemAssigned") then false
+            else "unknown" end' <<<"$vm"); then
           unknown Identity 'could not read the assigned identities.'
         else
           case "$matches" in
             true) report Identity "AMA names $id; matches an identity on the VM model." ;;
             false) report Identity "AMA names $id; not assigned on the VM model." ;;
-            *) unknown Identity "AMA names $id, but assigned identities were not returned." ;;
+            *) unknown Identity "AMA names $id, but the VM model lacks identity metadata needed to compare $selector." ;;
           esac
         fi
       fi

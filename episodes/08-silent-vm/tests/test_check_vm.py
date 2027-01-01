@@ -1,4 +1,5 @@
 """Offline contract tests: execute the real checker with an allowlisted az stub."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -9,6 +10,11 @@ import unittest
 CHECKER = Path(__file__).resolve().parents[1] / 'lab' / 'check-vm.sh'
 VM_ID = ('/subscriptions/00000000-0000-0000-0000-000000000001'
          '/resourceGroups/rg-ep06-ama-dcr/providers/Microsoft.Compute/virtualMachines/vm-ep06-linux')
+IDENTITIES = VM_ID.split('/providers/')[0] + '/providers/Microsoft.ManagedIdentity/userAssignedIdentities'
+AMA_ID = f'{IDENTITIES}/id-alz-ama'
+APP_ID = f'{IDENTITIES}/app-identity'
+CLIENT_ID = 'aabbccdd-0000-0000-0000-000000000001'
+PRINCIPAL_ID = 'eeffabcd-0000-0000-0000-000000000002'
 
 # Only VM lookup and ARM GETs on the fixture routes are allowed.
 AZ_STUB = r'''#!/usr/bin/env bash
@@ -18,8 +24,8 @@ case "$*" in
   'rest --method get '*)
     case "$*" in
       *'/extensions?'*)
-        if [[ "$TEST_CASE" == identity-* ]]; then
-          printf '{"value":[{"properties":{"publisher":"Microsoft.Azure.Monitor","type":"AzureMonitorLinuxAgent","provisioningState":"Succeeded","settings":{"authentication":{"managedIdentity":{"identifier-name":"mi_res_id","identifier-value":"%s/id-alz-ama"}}}}}]}\n' "$TEST_IDENTITIES"
+        if [[ -n "$TEST_AMA_EXTENSION" ]]; then
+          printf '%s\n' "$TEST_AMA_EXTENSION"
         elif [[ "$TEST_CASE" == unknown-state ]]; then
           printf '%s\n' '{"value":[{"properties":{"publisher":"Microsoft.Azure.Monitor","type":"AzureMonitorLinuxAgent"}}]}'
         elif [[ "$TEST_CASE" == windows ]]; then
@@ -41,14 +47,7 @@ case "$*" in
         printf '%s\n' '{"properties":{"destinations":{"logAnalytics":[{"name":"shared","workspaceResourceId":"/fixture/law-alz"}],"azureMonitorMetrics":{"name":"baseline-metrics"}}}}' ;;
       *'dcr-ep06-events?'*)
         printf '%s\n' '{"properties":{"destinations":{"logAnalytics":[{"name":"app","workspaceResourceId":"/fixture/law-events"},{"name":"second","workspaceResourceId":"/fixture/law-events-secondary"}]}}}' ;;
-      *'$expand=instanceView'*)
-        if [[ "$TEST_CASE" == identity-* ]]; then
-          name=app-identity
-          [[ "$TEST_CASE" != identity-matches ]] || name=ID-ALZ-AMA
-          printf '{"identity":{"type":"UserAssigned","userAssignedIdentities":{"%s/%s":{}}},"properties":{"instanceView":{"statuses":[{"code":"PowerState/running"}]}}}\n' "$TEST_IDENTITIES" "$name"
-        else
-          printf '%s\n' '{"identity":{"type":"SystemAssigned"},"properties":{"instanceView":{"statuses":[{"code":"PowerState/running"}]}}}'
-        fi ;;
+      *'$expand=instanceView'*) printf '%s\n' "$TEST_VM_MODEL" ;;
       *) printf 'Unexpected Azure read: %s\n' "$*" >&2; exit 99 ;;
     esac ;;
   *) printf 'Unexpected Azure command: %s\n' "$*" >&2; exit 99 ;;
@@ -57,7 +56,20 @@ esac
 
 
 class CheckVMTest(unittest.TestCase):
-    def run_checker(self, scenario='default'):
+    def run_checker(self, scenario='default', *, selector=None, identity=None):
+        extension = ''
+        if selector is not None:
+            name, value = selector
+            extension = json.dumps({'value': [{'properties': {
+                'publisher': 'Microsoft.Azure.Monitor', 'type': 'AzureMonitorLinuxAgent',
+                'provisioningState': 'Succeeded', 'settings': {'authentication': {'managedIdentity': {
+                    'identifier-name': name, 'identifier-value': value,
+                }}},
+            }}]})
+        vm_model = {
+            'identity': {'type': 'SystemAssigned'} if identity is None else identity,
+            'properties': {'instanceView': {'statuses': [{'code': 'PowerState/running'}]}},
+        }
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             vm_name = 'vm-ep06-win' if scenario == 'windows' else 'vm-ep06-linux'
@@ -72,7 +84,7 @@ class CheckVMTest(unittest.TestCase):
                      'TEST_VM_ID': vm_id, 'AZ_CALL_LOG': str(log), 'AZURE_CONFIG_DIR': directory,
                      'TEST_CASE': scenario,
                      'TEST_RULES': VM_ID.split('/providers/')[0] + '/providers/Microsoft.Insights/dataCollectionRules',
-                     'TEST_IDENTITIES': VM_ID.split('/providers/')[0] + '/providers/Microsoft.ManagedIdentity/userAssignedIdentities'},
+                     'TEST_AMA_EXTENSION': extension, 'TEST_VM_MODEL': json.dumps(vm_model)},
                 text=True, capture_output=True, check=False, timeout=10,
             )
             return result, log.read_text() if log.exists() else ''
@@ -122,16 +134,81 @@ class CheckVMTest(unittest.TestCase):
         self.assertNotIn('No data collection rule or endpoint associations', result.stdout)
 
     def test_configured_identity_mismatch_is_visible_without_claiming_guest_auth(self):
-        result, _ = self.run_checker('identity-missing')
+        result, _ = self.run_checker(selector=('mi_res_id', AMA_ID), identity={
+            'type': 'UserAssigned', 'userAssignedIdentities': {APP_ID: {}},
+        })
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('id-alz-ama', result.stdout)
         self.assertIn('not assigned on the VM model', result.stdout)
         self.assertIn('Guest sign-in not tested', result.stdout)
 
     def test_identity_resource_id_matches_case_insensitively(self):
-        result, _ = self.run_checker('identity-matches')
+        result, _ = self.run_checker(selector=('mi_res_id', AMA_ID), identity={
+            'type': 'UserAssigned', 'userAssignedIdentities': {AMA_ID.upper(): {}},
+        })
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('matches an identity on the VM model', result.stdout)
+
+    def test_ama_guid_selectors_match_their_vm_fields_case_insensitively(self):
+        identity = {'type': 'SystemAssigned, UserAssigned', 'userAssignedIdentities': {
+            APP_ID: {},
+            AMA_ID: {'clientId': CLIENT_ID.upper(), 'principalId': PRINCIPAL_ID.upper()},
+        }}
+        for selector in ('client_id', CLIENT_ID), ('object_id', PRINCIPAL_ID):
+            with self.subTest(selector=selector[0]):
+                result, calls = self.run_checker(selector=selector, identity=identity)
+                self.assertIn(f'AMA names {selector[1]}; matches an identity on the VM model', result.stdout)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn('Guest sign-in not tested', result.stdout)
+                self.assertNotIn('run-command', calls)
+
+    def test_ama_guid_selectors_do_not_match_the_other_vm_field(self):
+        identity = {'type': 'UserAssigned', 'userAssignedIdentities': {
+            AMA_ID: {'clientId': CLIENT_ID, 'principalId': PRINCIPAL_ID},
+        }}
+        for selector in ('client_id', PRINCIPAL_ID), ('object_id', CLIENT_ID):
+            with self.subTest(selector=selector[0]):
+                result, _ = self.run_checker(selector=selector, identity=identity)
+                self.assertIn(f'AMA names {selector[1]}; not assigned on the VM model', result.stdout)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_user_assigned_selector_does_not_match_a_system_assigned_identity(self):
+        result, _ = self.run_checker(selector=('object_id', PRINCIPAL_ID), identity={
+            'type': 'SystemAssigned', 'principalId': PRINCIPAL_ID,
+        })
+        self.assertIn(f'AMA names {PRINCIPAL_ID}; not assigned on the VM model', result.stdout)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_incomplete_vm_identity_metadata_is_unknown_not_a_mismatch(self):
+        cases = (
+            ('client ID missing', ('client_id', CLIENT_ID), {'type': 'UserAssigned', 'userAssignedIdentities': {
+                APP_ID: {'clientId': PRINCIPAL_ID}, AMA_ID: {'principalId': PRINCIPAL_ID},
+            }}),
+            ('object ID null', ('object_id', PRINCIPAL_ID), {'type': 'UserAssigned', 'userAssignedIdentities': {
+                APP_ID: {'principalId': CLIENT_ID}, AMA_ID: {'principalId': None},
+            }}),
+            ('object ID empty', ('object_id', PRINCIPAL_ID), {'type': 'UserAssigned', 'userAssignedIdentities': {
+                AMA_ID: {'principalId': ''},
+            }}),
+            ('assignment map not returned', ('mi_res_id', AMA_ID), {'type': 'UserAssigned'}),
+            ('identity metadata not returned', ('client_id', CLIENT_ID), {}),
+        )
+        for reason, selector, identity in cases:
+            with self.subTest(reason=reason):
+                result, _ = self.run_checker(selector=selector, identity=identity)
+                self.assertIn(f'UNKNOWN: AMA names {selector[1]}', result.stdout)
+                self.assertNotIn('not assigned on the VM model', result.stdout)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stderr, '')
+                self.assertIn('Ingestion not checked', result.stdout)
+
+    def test_missing_selector_value_is_unknown_not_a_mismatch(self):
+        result, _ = self.run_checker(selector=('client_id', None), identity={
+            'type': 'UserAssigned', 'userAssignedIdentities': {AMA_ID: {'clientId': CLIENT_ID}},
+        })
+        self.assertIn('UNKNOWN: could not compare the AMA identity selector', result.stdout)
+        self.assertNotIn('not assigned on the VM model', result.stdout)
+        self.assertEqual(result.returncode, 1)
 
 
 if __name__ == '__main__':
