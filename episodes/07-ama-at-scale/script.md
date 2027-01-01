@@ -28,9 +28,9 @@ Our Bicep grants those principals Monitoring Contributor only on the workload re
 
 ## 3:15 Assign the link, not the initiative
 
-> **Screen:** `lab/policy.bicep`; show two definitions, one rule ID, the RG scope, and the VM type selector. Preview and show only the lab assignments and scoped grants.
+> **Screen:** `lab/policy.bicep`; show two definitions, one rule ID, the RG scope, and the VM type selector. Preview the lab assignments in `DoNotEnforce`; after those identities exist, preview the scoped grants separately with the actual principal IDs.
 
-One built-in is for Windows, one is for Linux. Both point to `dcr-ep06-events` in `rg-ep06-events-rule`. Neither policy installs AMA or makes another rule or workspace. We're starting with `DoNotEnforce`: let them evaluate without automatically writing links.
+One built-in is for Windows, one is for Linux. Both point to `dcr-ep06-events` in `rg-ep06-events-rule`. The first preview doesn’t try to guess a principal ID that Azure hasn’t created yet. Neither policy installs AMA or makes another rule or workspace. We're starting with `DoNotEnforce`: let them evaluate without automatically writing links.
 
 ## 4:30 Bring the existing Windows VM into scope
 
