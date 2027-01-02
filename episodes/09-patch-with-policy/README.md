@@ -2,7 +2,7 @@
 
 Azure Landing Zones (ALZ) owns periodic assessment. This lab adds two opt-in installation schedules to the existing test workload used in Episodes 6–8. It does not deploy VMs, networking, assessment policy or alerts. See the [platform handoff](../../docs/platform-handoff.md), [recording script](script.md) and [video description](description.md).
 
-**Status:** Offline Bicep and Pester checks only. Azure validation, what-if results, policy behavior, queries and run history have not been tested in Azure.
+**Status:** Stage 1 validation and what-if passed on the test landing zone with both VMs untagged; Azure proposed two schedules and two non-enforcing policies. Assessment and coverage queries were exercised read-only. Stage 1 was not deployed; the Stage 2 preview, policy behavior, and live patch run remain unverified.
 
 ## Before you start
 
@@ -52,9 +52,11 @@ In Azure Resource Graph Explorer, select only the approved workload subscription
 
 1. In **Policy > Assignments**, include inherited assignments and confirm `Enable-AUM-CheckUpdates` applies to the workload subscription. In **Azure Update Manager > Machines**, confirm periodic assessment is enabled for both VMs. Under **History > By machines**, look for a recent successful assessment. The [assessment query](queries/assessment.kql) shows the latest assessment timestamp and status in Azure Resource Graph. Confirm `Succeeded`; a recent timestamp, missing status, warning, or failed result does not prove healthy assessment. If the result is missing or unsuccessful, check Update Manager history and resolve it with the ALZ owner; do not add a duplicate assignment here.
 2. In Update Manager and **Maintenance configurations**, review existing scheduled updates, including any dynamic scopes that could match either VM after a tag change. Also check inherited schedule policies and any external patching process. If the same VM or window already has an owner, stop and agree on one schedule owner rather than stacking schedules. [The coverage query](queries/coverage.kql) gives a starting inventory of direct links; it does not rule out dynamic scope or tools outside Azure.
-3. Check both VMs' full resource IDs in the portal against `WIN_ID` and `LINUX_ID`. Note each VM's existing `PatchRing` tag and patch orchestration setting so you can restore them later. If the tag is already in use, stop and resolve that overlap. In the approved test window, set `PatchRing=ep09-dev` on `WIN_VM` only. Leave `LINUX_VM` without a ring tag as the control. Do not tag any other machines.
+3. Check both VMs' full resource IDs in the portal against `WIN_ID` and `LINUX_ID`. Note each VM's existing `PatchRing` tag and patch orchestration setting so you can restore them later. If the tag is already in use, stop and resolve that overlap. Keep both VMs untagged through the Stage 1 and Stage 2 deployment reviews; opt Windows in only in step 3.
 
-## 2. Preview the rings without enforcing them
+## 2. Preview the rings and access separately
+
+### Stage 1 — maintenance schedules and non-enforcing policies
 
 | Lab ring | Opt-in tag | Recurrence | Window (Central time) |
 |---|---|---|---|
@@ -67,7 +69,7 @@ Set the schedule start date and local time in Central time (`yyyy-MM-dd HH:mm`).
 
 **Upgrading from the older Episode 9 draft?** Grants are now named from the resource group ID, role definition ID, and policy identity principal ID. Recreating a deleted policy assignment gives it a new principal and thus a new grant name; an orphaned grant no longer blocks it. The deployment does not remove orphaned grants.
 
-If an older grant is still attached to a **current** policy identity at this exact scope, Azure may reject the new grant with `RoleAssignmentExists`. Before deploying, record the two policy principal IDs and use the previous deployment records to identify any legacy Contributor grants by their full role-assignment resource IDs. With approval and no remediation running, remove only those confirmed legacy Episode 9 grants at the lab resource group, then deploy and verify Contributor on both current identities before remediating. Keep the policy assignments and schedules in place; leave unrelated and inherited grants untouched. If you can't confirm a grant's ownership or approve the brief permissions gap, stop and ask the scope owner.
+If an older grant is still attached to a **current** policy identity at this exact scope, Azure may reject the new grant with `RoleAssignmentExists`. Before Stage 2, record the two policy principal IDs and use the previous deployment records to identify any legacy Contributor grants by their full role-assignment resource IDs. With approval and no remediation running, remove only those confirmed legacy Episode 9 grants at the lab resource group, then preview and apply Stage 2 and verify Contributor on both current identities before remediating. Keep the policy assignments and schedules in place; leave unrelated and inherited grants untouched. If you can't confirm a grant's ownership or approve the brief permissions gap, stop and ask the scope owner.
 
 For each deployment, run `az deployment group validate` first (replace `what-if` with `validate` in the command below). Then review what-if:
 
@@ -77,11 +79,67 @@ ep09_check_scope && AZURE_CONFIG_DIR="$AZURE_CONFIG_DIR" az deployment group wha
   --subscription "$EP09_SUBSCRIPTION" --resource-group "$RG" --parameters lab/main.bicepparam
 ```
 
-Expect only Episode 9 maintenance configurations, policy assignments with system-assigned identities, and Contributor grants scoped to this resource group (not the subscription).
+Expect only `mc-ep09-dev` and `mc-ep09-prod` and the two `DoNotEnforce` policy assignments with system-assigned identities. Neither stage should propose changes outside the workload RG. Stop if the preview is inconclusive or proposes an unrelated change. Stage 1 does not grant permission, attach schedules to VMs, or install patches. After approval for Stage 1 only, run the command with `create` in place of `what-if`, still using `DoNotEnforce` and with both VMs untagged.
 
-**One known preview limitation:** ARM [what-if can omit a nested deployment with unresolved runtime values](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-what-if#short-circuiting). The `ep09-access-*` modules need the policy principal IDs, which aren't known before creating or recreating the assignments. If the preview otherwise shows only the expected changes and the **only** unresolved items are these grant modules, inspect [the calling template](lab/main.bicep) and [the grant module](lab/modules/ring-access.bicep). Confirm exactly one Contributor grant per Episode 9 policy identity, at the lab resource group only, and get explicit approval for those two grants. If another item is unresolved, the preview can't identify what was skipped, or you see an unrelated change, stop.
+### Stage 2 — preview the policy identities' scoped grants
 
-After review and approval, run the same command with `create` in place of `what-if`, still using `DoNotEnforce`. Before changing to `Default` or remediating, confirm both policy principal IDs and their matching direct Contributor grants in the lab resource group's IAM. Stop if a grant is missing or differs from what was approved.
+A combined what-if can fail because the new policy principal IDs don't exist until Stage 1 is applied. After applying Stage 1, confirm both assignments are at `$RG`, remain `DoNotEnforce`, and point to their matching Episode 9 schedules. Run the whole block **off camera** for a preview. It reads the real system-assigned principal IDs from those exact assignments and stops if either ID is missing, invalid, or duplicated.
+
+```bash
+ep09_access() (
+  set -euo pipefail
+  shopt -s nocasematch
+  ep09_check_scope || exit 1
+  export AZURE_CONFIG_DIR
+  assignment_path="https://management.azure.com$RG_ID/providers/Microsoft.Authorization/policyAssignments"
+  principal_query="[@] | [?identity.type == 'SystemAssigned' && properties.enforcementMode == 'DoNotEnforce'].identity.principalId | [0]"
+  DEV_PRINCIPAL=$(az rest --method get --subscription "$EP09_SUBSCRIPTION" \
+    --url "$assignment_path/ep09-patch-dev?api-version=2024-04-01" --query "$principal_query" -o tsv) || exit 1
+  PROD_PRINCIPAL=$(az rest --method get --subscription "$EP09_SUBSCRIPTION" \
+    --url "$assignment_path/ep09-patch-prod?api-version=2024-04-01" --query "$principal_query" -o tsv) || exit 1
+  guid_pattern='^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
+  zero='00000000-0000-0000-0000-000000000000'
+  if [[ ! "$DEV_PRINCIPAL" =~ $guid_pattern || ! "$PROD_PRINCIPAL" =~ $guid_pattern ||
+        "$DEV_PRINCIPAL" == "$PROD_PRINCIPAL" || "$DEV_PRINCIPAL" == "$zero" || "$PROD_PRINCIPAL" == "$zero" ]]; then
+    printf '%s\n' 'Stop: expected two distinct system-assigned Episode 9 policy principal IDs.' >&2
+    exit 1
+  fi
+  access_role=Contributor # Fixed by lab/access.bicep; not a deployment input.
+  access_action=what-if
+  if [ "${1:-}" = --apply ]; then
+    if [[ "$RG_ID" != "${EP09_APPROVED_RG_ID:-}" ||
+          "$DEV_PRINCIPAL" != "${EP09_APPROVED_DEV_PRINCIPAL:-}" ||
+          "$PROD_PRINCIPAL" != "${EP09_APPROVED_PROD_PRINCIPAL:-}" ]]; then
+      printf '%s\n' 'Stop: the approved access tuple is missing or differs from the current scope or identities. Run a new preview and get fresh approval.' >&2
+      exit 1
+    fi
+    access_action=create
+  fi
+  az deployment group validate --name ep09-access --subscription "$EP09_SUBSCRIPTION" \
+    --resource-group "$RG" --template-file lab/access.bicep \
+    --parameters devPrincipalId="$DEV_PRINCIPAL" prodPrincipalId="$PROD_PRINCIPAL" || exit 1
+  az deployment group "$access_action" --name ep09-access --subscription "$EP09_SUBSCRIPTION" \
+    --resource-group "$RG" --template-file lab/access.bicep \
+    --parameters devPrincipalId="$DEV_PRINCIPAL" prodPrincipalId="$PROD_PRINCIPAL" || exit 1
+  printf 'Stage 2 access tuple (keep private):\n  Resource group ID: %s\n  Dev principal ID: %s\n  Prod principal ID: %s\n  Role: %s\n' \
+    "$RG_ID" "$DEV_PRINCIPAL" "$PROD_PRINCIPAL" "$access_role"
+)
+
+ep09_access
+```
+
+Expect exactly one Contributor grant for each listed policy identity at the printed resource group ID, not at the subscription. Compare the what-if grants with the printed tuple. Stop if the preview is inconclusive or any grant differs. Record the exact resource group ID, the dev and prod principal IDs, and the fixed Contributor role in a private approval record. Keep the IDs out of the recording and repository.
+
+Only after separate approval of that preview, run this off camera in the same Bash session. Fill the placeholders from the private approval record, **not** from fresh CLI lookups. `--apply` rechecks the scope and identities against those inputs and stops if any value is missing or differs (ignoring case).
+
+```bash
+EP09_APPROVED_RG_ID='<approved full resource group ID>' \
+EP09_APPROVED_DEV_PRINCIPAL='<approved dev policy principal ID>' \
+EP09_APPROVED_PROD_PRINCIPAL='<approved prod policy principal ID>' \
+ep09_access --apply
+```
+
+If the scope or either identity changed, preview again and get fresh approval before applying. Verify both grants directly before any enforcement or remediation. Do not broaden permissions to work around a failed deployment.
 
 In **Policy > Compliance**, review `ep09-patch-dev` and `ep09-patch-prod` at the lab resource group. Allow time for evaluation, or request a scan at the same scope:
 
@@ -90,13 +148,15 @@ ep09_check_scope && AZURE_CONFIG_DIR="$AZURE_CONFIG_DIR" az policy state trigger
   --subscription "$EP09_SUBSCRIPTION" --resource-group "$RG"
 ```
 
-Expect Windows to be non-compliant for the dev assignment (eligible but not yet attached), Linux not to be an applicable target, and no applicable prod target. Treat unexpected targets as a stop condition. What-if previews the deployment; policy compliance is the separate membership check.
+With both VMs untagged, neither should be an applicable target for either ring. Treat any unexpected target as a stop condition. What-if previews the deployment; policy compliance is the separate membership check after opt-in.
 
 **Do not start a remediation task during this preview.** `DoNotEnforce` stops policy from applying its effect on its own, but still allows manual remediation.
 
 ## 3. Enable and attach the dev VM
 
-Preview the same deployment with `Default`:
+Only after both grants are verified, confirm a fresh successful Windows assessment and agree on a patch and possible reboot window. With approval to opt Windows in, set `PatchRing=ep09-dev` on `WIN_VM` only. Leave `LINUX_VM` untagged as the control and prod empty. While the assignments are still in `DoNotEnforce`, verify Windows is **NonCompliant** for dev (eligible but not linked), Linux is outside both rings, and prod has no eligible VM. Stop on any other membership.
+
+Preview Stage 1 with `Default` using the same `EP09_START`; Stage 2 does not need redeployment if the policy identities did not change:
 
 ```bash
 ep09_check_scope && AZURE_CONFIG_DIR="$AZURE_CONFIG_DIR" az deployment group what-if --name ep09-schedules \

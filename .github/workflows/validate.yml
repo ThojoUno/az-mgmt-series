@@ -35,6 +35,7 @@ jobs:
           bicep lint episodes/07-ama-at-scale/lab/policy.bicep
           bicep lint episodes/07-ama-at-scale/lab/access.bicep
           bicep lint episodes/09-patch-with-policy/lab/main.bicep
+          bicep lint episodes/09-patch-with-policy/lab/access.bicep
           bicep lint episodes/22-free-estate-report/lab/main.bicep
       - name: Test monitoring deployment scopes
         run: |
