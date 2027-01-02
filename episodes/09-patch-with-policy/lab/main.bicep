@@ -20,7 +20,6 @@ var rings = [
   { name: 'prod', recurEvery: 'Month Third Tuesday Offset1', duration: '03:55' }
 ]
 var schedulePolicyId = '/providers/Microsoft.Authorization/policyDefinitions/ba0df93e-e4ac-479a-aac2-134bbae39a1a'
-var contributorRoleId = '/providers/Microsoft.Authorization/roleDefinitions/b24988ac-6180-42a0-ab88-20f7382dd24c'
 var operatingSystems = ['Windows', 'Linux']
 var suffix = uniqueString(deployment().name)
 
@@ -76,13 +75,4 @@ module ringAssignments 'br/public:avm/res/authorization/policy-assignment/rg-sco
   }
 ]
 
-// Wait for each policy identity before using its principal ID in the grant name.
-module ringAccess 'modules/ring-access.bicep' = [
-  for (ring, i) in rings: {
-    name: 'ep09-access-${ring.name}-${suffix}'
-    params: {
-      principalId: ringAssignments[i].outputs.systemAssignedMIPrincipalId!
-      roleDefinitionId: contributorRoleId
-    }
-  }
-]
+// Stage 2 is access.bicep. Preview it after these two policy identities exist.

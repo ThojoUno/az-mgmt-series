@@ -5,6 +5,9 @@ BeforeAll {
     $templateText = & $bicep build --no-restore "$lab/main.bicep" --stdout | Out-String
     if ($LASTEXITCODE -ne 0) { throw 'Episode 9 main.bicep does not compile' }
     $template = $templateText | ConvertFrom-Json -AsHashtable
+    $accessText = & $bicep build --no-restore "$lab/access.bicep" --stdout | Out-String
+    if ($LASTEXITCODE -ne 0) { throw 'Episode 9 access.bicep does not compile' }
+    $access = $accessText | ConvertFrom-Json -AsHashtable
 
     function Get-DeployableResourceType($Template) {
         $resources = if ($Template.resources -is [System.Collections.IDictionary]) {
@@ -24,11 +27,21 @@ BeforeAll {
 }
 
 Describe 'Scheduling on the existing Episode 6 resource group' {
-    It 'deploys only maintenance configurations, schedule policies, and their permissions' {
+    It 'can preview schedules and policy without referencing uncreated identities' {
+        $grantModules = @($template.resources | Where-Object {
+            $_.properties.parameters.Contains('principalId')
+        })
+        $grantModules.Count | Should -Be 0
+        $templateText | Should -Not -Match 'outputs\.systemAssignedMIPrincipalId'
+    }
+
+    It 'limits Stage 1 to schedules and policy without granting Contributor' {
         $types = @(Get-DeployableResourceType $template)
         $types | Should -Contain 'Microsoft.Maintenance/maintenanceConfigurations'
         $types | Should -Contain 'Microsoft.Authorization/policyAssignments'
-        $types | Should -Contain 'Microsoft.Authorization/roleAssignments'
+        # The pinned schedule module declares optional grants; none are enabled by these inputs.
+        $schedule = $template.resources | Where-Object { $_.properties.parameters.Contains('maintenanceScope') }
+        $schedule.properties.parameters.Contains('roleAssignments') | Should -BeFalse
         $otherTypes = @($types | Where-Object { $_ -notin @(
             'Microsoft.Maintenance/maintenanceConfigurations', 'Microsoft.Authorization/policyAssignments',
             'Microsoft.Authorization/roleAssignments', 'Microsoft.Authorization/locks'
@@ -66,16 +79,24 @@ Describe 'Scheduling on the existing Episode 6 resource group' {
         $policy = $policies[0]
         $policy.properties.parameters.Contains('roleDefinitionIds') | Should -BeFalse -Because 'the AVM policy module names its grants without the principal ID'
 
-        $grantModules = @($template.resources | Where-Object {
-            @($_.properties.template.resources | Where-Object { $_.type -eq 'Microsoft.Authorization/roleAssignments' }).Count -gt 0 -and
-                $_.properties.parameters.Contains('principalId')
-        })
+        $access.'$schema' | Should -Match '/deploymentTemplate\.json#'
+        $grantModules = @($access.resources)
         $grantModules.Count | Should -Be 1
         $module = $grantModules[0]
-        $module.copy.count | Should -Be "[length(variables('rings'))]"
-        $module.properties.parameters.principalId.value | Should -Match 'reference\(.*ep09-policy-.*copyIndex\(\).*systemAssignedMIPrincipalId\.value'
+        $module.Contains('subscriptionId') | Should -BeFalse
+        $module.Contains('resourceGroup') | Should -BeFalse
+        $module.Contains('dependsOn') | Should -BeFalse
+        $module.copy.count | Should -Be "[length(variables('principals'))]"
+        $module.properties.parameters.principalId.value | Should -Be "[variables('principals')[copyIndex()].principalId]"
+        $access.variables.principals.ring | Should -Be @('dev', 'prod')
+        $access.variables.principals.principalId | Should -Be @("[parameters('devPrincipalId')]", "[parameters('prodPrincipalId')]")
+        foreach ($name in 'devPrincipalId', 'prodPrincipalId') {
+            $access.parameters[$name].type | Should -Be 'string'
+            $access.parameters[$name].Contains('defaultValue') | Should -BeFalse
+        }
         $module.properties.parameters.roleDefinitionId.value | Should -Be "[variables('contributorRoleId')]"
-        $template.variables.contributorRoleId | Should -Be '/providers/Microsoft.Authorization/roleDefinitions/b24988ac-6180-42a0-ab88-20f7382dd24c'
+        $access.variables.contributorRoleId | Should -Be '/providers/Microsoft.Authorization/roleDefinitions/b24988ac-6180-42a0-ab88-20f7382dd24c'
+        @(Get-DeployableResourceType $access) | Should -Be @('Microsoft.Authorization/roleAssignments')
         $grant = $module.properties.template.resources[0]
         $grant.name | Should -Be "[guid(resourceGroup().id, parameters('roleDefinitionId'), parameters('principalId'))]"
         $grant.properties.principalId | Should -Be "[parameters('principalId')]"

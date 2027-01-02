@@ -32,7 +32,7 @@ Dev says `Month Second Tuesday Offset1`: count from Tuesday, then add a day. Pro
 
 Check what that local time means before you ship it. Microsoft typically publishes the Windows monthly security update at ten in the morning Pacific.[8] Midnight Wednesday in Sydney is still Tuesday morning in Seattle. Move the time later, or use `Offset2` for both rings.
 
-> **Screen:** open the two existing VMs' scheduled updates and the maintenance configurations' dynamic scopes. Then tag Windows `PatchRing=ep09-dev`; leave Linux untagged.
+> **Screen:** open the two existing VMs' scheduled updates and the maintenance configurations' dynamic scopes. Leave both VMs untagged for the two previews.
 
 First check whether another team already patches these VMs. A tag can also make a VM match someone else's dynamic scope. If there's a schedule already, settle who owns it before adding another.
 
@@ -40,7 +40,11 @@ Here, `PatchRing=ep09-dev` or `PatchRing=ep09-prod` is a deliberate opt-in. The 
 
 ## 3:40 Look before you enforce
 
-> **Screen:** the deployment what-if, then the `DoNotEnforce` assignment and Policy > Compliance. Show the exact scope and the eligible Windows VM only.
+> **Screen:** Stage 1 what-if: two schedules and two `DoNotEnforce` policies. After approved deployment, show the separate Stage 2 preview and the resulting grants at the workload resource group. Mask principal and scope IDs. Do not show untested steps as completed.
+
+ARM can't predict a policy identity's principal ID before Azure creates it. That's why the first preview checks schedules and policy, and the second checks access using the actual identities.
+
+> **Screen:** After verifying the grants and approval for the test window, opt in Windows with `PatchRing=ep09-dev` and leave Linux untagged. Use Policy > Compliance to show only the eligible Windows VM under dev, before enforcement.
 
 What-if is for the resources I'm about to deploy. I use the compliance view to check which VMs match. Non-compliant for this policy means the machine is in scope and the required schedule link is missing, not that it needs an update.[15]
 
@@ -48,7 +52,7 @@ What-if is for the resources I'm about to deploy. I use the compliance view to c
 
 ## 5:10 Attach the schedule
 
-> **Screen:** show the second what-if with `Default`, then the dev remediation task. Cut to the VM's schedule and patch orchestration settings.
+> **Screen:** show the Stage 1 enforcement preview with `Default`, then the approved dev remediation task. Cut to the VM's schedule and patch orchestration settings.
 
 Once the scope looks right, I enable enforcement. Because the Windows VM already exists, I remediate the dev assignment. The built-in policy links the machine to `mc-ep09-dev` and sets patch orchestration to **Customer Managed Schedules**.[1][5][11] This can install updates and reboot the VM in the window. It's why I'm doing it on the disposable lab VM.
 
@@ -78,7 +82,7 @@ Count from Tuesday, check the targets before enabling policy, and use run histor
 ## Check before recording
 
 - [ ] Show the inherited ALZ assignment in the correct test subscription and confirm periodic assessment on both VMs. Verify no other schedule or dynamic scope would take the test VMs.
-- [ ] Confirm both what-if previews add or update only the two lab schedules, assignments and resource-group RBAC. Confirm expected compliance with `DoNotEnforce` before enabling anything.
+- [ ] Preview the two lab schedules and `DoNotEnforce` policy assignments first with both VMs untagged. After approved creation, preview the two resource-group grants separately with the real policy principal IDs. Verify both grants and expected compliance before enabling anything.
 - [ ] Confirm dev remediation links only the Windows VM identified by `WIN_ID` to `mc-ep09-dev` in the selected `RG`, sets Customer Managed Schedules and leaves the Linux VM identified by `LINUX_ID` assessed without joining either ring.
 - [ ] Capture a completed `mc-ep09-dev` maintenance run with the VM and per-VM installation result; quote the actual installed count and status. If no run exists, don't use explanatory footage as evidence of a successful run.
 - [ ] Test all three Resource Graph queries with `WIN_ID` and `LINUX_ID` in the approved subscription, including matching the scheduled run ID to the installation result. Remove ARG footage if the portal is the only verified evidence.
